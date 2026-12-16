@@ -5,6 +5,7 @@ import { AdminPanel } from './components/AdminPanel';
 import { Dashboard } from './components/Dashboard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header, type AppView } from './components/Header';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { SetupWizard } from './components/SetupWizard';
 import { SlideEditor } from './components/SlideEditor';
 import { createSampleDemoDeck } from './data/templates';
@@ -83,6 +84,10 @@ function AppContent() {
     const isDark = theme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);
     document.documentElement.style.colorScheme = theme;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDark ? '#11172b' : '#ffffff');
+    }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
@@ -395,6 +400,7 @@ function AppContent() {
       )}
 
       <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+      <OfflineIndicator />
     </div>
   );
 }

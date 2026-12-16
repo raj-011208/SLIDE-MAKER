@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { LogIn, LogOut, Moon, Plus, Shield, Sun, User as UserIcon } from 'lucide-react';
 import type { User } from 'firebase/auth';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type AppView = 'dashboard' | 'setup' | 'editor' | 'admin';
 
@@ -126,6 +127,9 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="sm:hidden">New</span>
           </button>
         )}
+
+        {/* In-App PWA Install */}
+        <PWAInstallButton />
 
         {/* Light / Dark Theme Switch */}
         <button
