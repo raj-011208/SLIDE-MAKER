@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { BUILTIN_TEMPLATES, buildDefaultBlocksForProblem } from '../data/templates';
+import { parseJsonResponse } from '../lib/safeApi';
 import { generateDeckId, uploadCustomBackgroundToStorage } from '../lib/storageService';
 import type {
   OcrExtractedItem,
@@ -196,29 +197,43 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
         }
       }
 
-      const response = await fetch('/api/ocr/extract', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          languageHint,
-          splitMode,
-          images: photos.map((p) => ({
-            dataUrl: p.dataUrl,
-            filename: p.filename,
-          })),
-        }),
-      });
+      const allItems: OcrExtractedItem[] = [];
+      const chunkSize = 1;
 
-      const payload = (await response.json()) as {
-        error?: string;
-        results?: OcrExtractedItem[];
-      };
+      for (let i = 0; i < photos.length; i += chunkSize) {
+        const batch = photos.slice(i, i + chunkSize);
+        if (photos.length > 1) {
+          setStatusMessage(`Processing photo ${i + 1} of ${photos.length}...`);
+        }
 
-      if (!response.ok) {
-        throw new Error(payload.error || 'AI extraction failed. Please try again.');
+        const response = await fetch('/api/ocr/extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            languageHint,
+            splitMode,
+            images: batch.map((p) => ({
+              dataUrl: p.dataUrl,
+              filename: p.filename,
+            })),
+          }),
+        });
+
+        const payload = await parseJsonResponse<{
+          error?: string;
+          results?: OcrExtractedItem[];
+        }>(response);
+
+        if (!response.ok) {
+          throw new Error(payload.error || 'AI extraction failed. Please try again.');
+        }
+
+        if (Array.isArray(payload.results)) {
+          allItems.push(...payload.results);
+        }
       }
 
-      const items = (payload.results || []).slice(0, 50);
+      const items = allItems.slice(0, 50);
       if (items.length === 0) {
         throw new Error('No problems could be extracted from the uploaded photos.');
       }

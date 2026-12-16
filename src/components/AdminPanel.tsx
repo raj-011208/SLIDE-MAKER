@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { MathRichText } from '../lib/mathRenderer';
+import { parseJsonResponse } from '../lib/safeApi';
 import {
   checkIsFirebaseAdmin,
   deleteDeckFromFirestore,
@@ -170,16 +171,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const headers: Record<string, string> = {};
       if (adminToken) headers.Authorization = `Bearer ${adminToken}`;
       const res = await fetch('/api/admin/status', { headers });
-      const data = (await res.json()) as {
+      const data = await parseJsonResponse<{
         mode: 'env' | 'claimed' | 'unclaimed';
         authenticated: boolean;
-      };
+      }>(res);
       setAuthMode(data.mode);
       if (adminToken && !data.authenticated) {
         onSetAdminToken(null);
       }
-    } catch {
-      setAuthError('Could not reach admin authentication service.');
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : 'Could not reach admin authentication service.',
+      );
     } finally {
       setAuthStatusLoading(false);
     }
@@ -212,7 +217,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         setAuthError('Admin session expired. Please enter your passcode again.');
         return;
       }
-      const data = (await res.json()) as AdminOverviewResponse;
+      const data = await parseJsonResponse<AdminOverviewResponse>(res);
       setOverview(data);
       setDraftConfig(data.config);
     } catch (err) {
@@ -282,11 +287,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ passcode: passcodeInput.trim() }),
       });
-      const payload = (await res.json()) as {
+      const payload = await parseJsonResponse<{
         token?: string;
         mode?: 'env' | 'claimed';
         error?: string;
-      };
+      }>(res);
       if (!res.ok || !payload.token) {
         throw new Error(payload.error || 'Authentication failed.');
       }
@@ -325,7 +330,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         },
         body: JSON.stringify(patch),
       });
-      const data = (await res.json()) as { config?: AdminPlatformConfig; error?: string };
+      const data = await parseJsonResponse<{ config?: AdminPlatformConfig; error?: string }>(res);
       if (!res.ok || !data.config) {
         throw new Error(data.error || 'Could not save settings.');
       }
@@ -364,7 +369,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         },
         body: JSON.stringify({ examReferences, customSymbols }),
       });
-      const data = (await res.json()) as { config?: AdminPlatformConfig; error?: string };
+      const data = await parseJsonResponse<{ config?: AdminPlatformConfig; error?: string }>(res);
       if (!res.ok || !data.config) {
         throw new Error(data.error || 'Failed to save presets.');
       }
@@ -391,7 +396,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         method: 'POST',
         headers: { Authorization: `Bearer ${adminToken}` },
       });
-      const data = (await res.json()) as { config?: AdminPlatformConfig; error?: string };
+      const data = await parseJsonResponse<{ config?: AdminPlatformConfig; error?: string }>(res);
       if (!res.ok || !data.config) {
         throw new Error(data.error || 'Failed to reset settings.');
       }
@@ -418,13 +423,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         method: 'POST',
         headers: { Authorization: `Bearer ${adminToken}` },
       });
-      const data = (await res.json()) as {
+      const data = await parseJsonResponse<{
         ok: boolean;
         model?: string;
         latencyMs?: number;
         sampleOutput?: string;
         error?: string;
-      };
+      }>(res);
       setAiTestResult(data);
       void loadOverview();
     } catch (err) {
@@ -450,7 +455,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         },
         body: JSON.stringify({ currentPasscode: curPasscode, newPasscode: nextPasscode }),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = await parseJsonResponse<{ ok?: boolean; error?: string }>(res);
       if (!res.ok) throw new Error(data.error || 'Could not update passcode.');
       setCurPasscode('');
       setNextPasscode('');
