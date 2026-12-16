@@ -1,0 +1,6 @@
+{
+  "name": "SLIDE MAKER",
+  "description": "Create high-resolution 16:9 smart-board presentation slides from math textbook photos with AI OCR and KaTeX.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
