@@ -507,8 +507,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   if (authStatusLoading) {
     return (
       <main className="max-w-lg mx-auto px-6 py-20 text-center">
-        <div className="bg-white border border-slate-200 rounded-2xl p-10">
-          <p className="text-sm font-medium text-slate-600">Checking admin access status...</p>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10">
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+            Checking admin access status...
+          </p>
         </div>
       </main>
     );
@@ -521,29 +523,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 mb-6 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 mb-6 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to My Slides</span>
         </button>
 
-        <section className="bg-white border border-slate-200 rounded-2xl p-7">
-          <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-7">
+          <div className="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center">
             {isClaim ? <KeyRound className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
           </div>
 
-          <h1 className="mt-4 text-xl font-bold text-slate-900 font-display">
+          <h1 className="mt-4 text-xl font-bold text-slate-900 dark:text-slate-100 font-display">
             {isClaim ? 'Setup Admin Passcode' : 'Admin Panel Access'}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
+          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
             {isClaim
               ? 'No server ADMIN_PASSCODE secret is configured yet. Set and claim your admin passcode to unlock the console.'
               : 'Enter the administrator passcode to manage AI OCR settings, math presets, decks, and teacher accounts.'}
           </p>
 
           {authError && (
-            <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-xs text-red-800">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+            <div className="mt-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 flex items-start gap-2.5 text-xs text-red-800 dark:text-red-200">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
               <span>{authError}</span>
             </div>
           )}
@@ -552,7 +554,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div>
               <label
                 htmlFor="admin-passcode-input"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
               >
                 {isClaim ? 'Create Admin Passcode' : 'Admin Passcode'}
               </label>
@@ -565,13 +567,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   placeholder="Enter passcode"
                   autoComplete="off"
                   required
-                  className="w-full pl-3.5 pr-10 py-2.5 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full pl-3.5 pr-10 py-2.5 text-sm font-mono bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-xl placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPasscode((v) => !v)}
                   aria-label={showPasscode ? 'Hide passcode' : 'Show passcode'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                 >
                   {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -582,7 +584,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div>
                 <label
                   htmlFor="admin-passcode-confirm"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                 >
                   Confirm Passcode
                 </label>
@@ -594,7 +596,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   placeholder="Re-enter passcode"
                   autoComplete="off"
                   required
-                  className="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-xl placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
             )}
@@ -602,7 +604,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <button
               type="submit"
               disabled={authBusy}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-60"
             >
               <Unlock className="w-4 h-4" />
               <span>
@@ -635,11 +637,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   return (
     <div className="flex-1 flex flex-col lg:flex-row max-w-[1440px] w-full mx-auto">
       {/* Left Sidebar Navigation (240px) */}
-      <aside className="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-4 shrink-0 flex flex-col justify-between gap-6">
+      <aside className="w-full lg:w-64 bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 p-4 shrink-0 flex flex-col justify-between gap-6">
         <div className="space-y-1">
-          <div className="px-3 pb-3 mb-2 border-b border-slate-100">
-            <p className="text-xs font-medium text-slate-500">SLIDE MAKER / Admin Console</p>
-            <h1 className="mt-0.5 text-base font-bold text-slate-900 font-display">
+          <div className="px-3 pb-3 mb-2 border-b border-slate-100 dark:border-slate-800">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              SLIDE MAKER / Admin Console
+            </p>
+            <h1 className="mt-0.5 text-base font-bold text-slate-900 dark:text-slate-100 font-display">
               Control Center
             </h1>
           </div>
@@ -655,8 +659,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   onClick={() => setActiveTab(item.id)}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer text-left ${
                     active
-                      ? 'bg-indigo-50 text-indigo-800 font-semibold'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                      ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 font-semibold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -667,14 +671,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </nav>
         </div>
 
-        <div className="hidden lg:block pt-4 border-t border-slate-100 space-y-2">
+        <div className="hidden lg:block pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
           <button
             type="button"
             onClick={() => {
               void loadOverview();
               if (isFirebaseAdmin) void loadCloudData();
             }}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingOverview || cloudLoading ? 'animate-spin' : ''}`} />
             <span>Refresh Data</span>
@@ -682,7 +686,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <button
             type="button"
             onClick={() => void handleLockSession()}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-red-700 hover:bg-red-50 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
             <span>Lock Admin Session</span>
@@ -693,12 +697,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* Main Content Area */}
       <main className="flex-1 min-w-0 p-6 lg:p-8 space-y-6">
         {/* Top Action Strip */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
           <div>
-            <h2 className="text-xl font-bold text-slate-900 font-display">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 font-display">
               {navItems.find((n) => n.id === activeTab)?.label}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Changes to AI settings, announcements, PDF defaults, and math presets apply across the app immediately.
             </p>
           </div>
@@ -706,7 +710,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Exit Admin</span>
@@ -714,7 +718,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <button
               type="button"
               onClick={() => void handleLockSession()}
-              className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-red-50 hover:text-red-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-700 dark:hover:text-red-300 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
             >
               <Lock className="w-3.5 h-3.5" />
               <span>Lock</span>
@@ -726,15 +730,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div
             className={`px-4 py-3 rounded-xl border text-sm flex items-center justify-between gap-4 ${
               bannerMessage.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                : 'bg-red-50 border-red-200 text-red-900'
+                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                : 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900 text-red-900 dark:text-red-200'
             }`}
           >
             <div className="flex items-center gap-2.5">
               {bannerMessage.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
               ) : (
-                <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
               )}
               <span>{bannerMessage.text}</span>
             </div>
@@ -753,39 +757,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="space-y-6">
             {/* 6-Metric Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <p className="text-xs text-slate-500">Total Decks</p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Total Decks</p>
+                <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {combinedDecks.length}
                 </p>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <p className="text-xs text-slate-500">Total Slides</p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Total Slides</p>
+                <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {totalSlidesCount}
                 </p>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <p className="text-xs text-slate-500">OCR Batches</p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400">OCR Batches</p>
+                <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {overview.metrics.totalRequests}
                 </p>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <p className="text-xs text-slate-500">Problems Extracted</p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Problems Extracted</p>
+                <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {overview.metrics.totalProblemsExtracted}
                 </p>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <p className="text-xs text-slate-500">Avg OCR Latency</p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900 font-mono tabular-nums">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Avg OCR Latency</p>
+                <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                   {overview.metrics.avgLatencyMs}ms
                 </p>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4">
-                <p className="text-xs text-slate-500">Uptime</p>
-                <p className="mt-1.5 text-2xl font-bold text-slate-900 font-mono tabular-nums">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Uptime</p>
+                <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                   {formatUptime(overview.uptimeSeconds)}
                 </p>
               </div>
@@ -793,19 +797,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
             {/* Quick System Switches + Gemini Health Check */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900">Quick Operational Toggles</h3>
-                  <span className="text-xs text-slate-500 font-mono">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    Quick Operational Toggles
+                  </h3>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                     Model: {draftConfig.ocrModel}
                   </span>
                 </div>
 
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   <div className="py-3 flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm font-semibold text-slate-800">AI Textbook OCR</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        AI Textbook OCR
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Allow teachers to extract math problems from photos
                       </p>
                     </div>
@@ -819,8 +827,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       }
                       className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
                         draftConfig.ocrEnabled
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : 'bg-slate-100 text-slate-700 border-slate-200'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                       }`}
                     >
                       {draftConfig.ocrEnabled ? 'Enabled' : 'Paused'}
@@ -829,8 +837,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                   <div className="py-3 flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm font-semibold text-slate-800">Maintenance Mode</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        Maintenance Mode
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Show maintenance banner and pause new OCR jobs
                       </p>
                     </div>
@@ -844,8 +854,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       }
                       className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
                         draftConfig.maintenanceMode
-                          ? 'bg-amber-50 text-amber-900 border-amber-300'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
                       }`}
                     >
                       {draftConfig.maintenanceMode ? 'Active' : 'Normal'}
@@ -854,8 +864,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                   <div className="pt-3 flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm font-semibold text-slate-800">Cloud Admin Access</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        Cloud Admin Access
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {isFirebaseAdmin
                           ? `Verified Firestore Admin (${user?.email})`
                           : 'Sign in with Google admin email to moderate all cloud teachers & decks'}
@@ -865,7 +877,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <button
                         type="button"
                         onClick={onOpenAuth}
-                        className="px-3.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg cursor-pointer whitespace-nowrap"
+                        className="px-3.5 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg cursor-pointer whitespace-nowrap"
                       >
                         Sign In
                       </button>
@@ -874,11 +886,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
               </section>
 
-              <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">Gemini AI Diagnostics</h3>
-                    <p className="text-xs text-slate-500">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      Gemini AI Diagnostics
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       API Key: {overview.geminiConfigured ? 'Configured on server' : 'Missing GEMINI_API_KEY'}
                     </p>
                   </div>
@@ -886,7 +900,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     type="button"
                     onClick={() => void handleTestAi()}
                     disabled={testingAi}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
                     <Wrench className="w-3.5 h-3.5" />
                     <span>{testingAi ? 'Testing...' : 'Test AI Engine'}</span>
@@ -897,8 +911,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div
                     className={`p-3.5 rounded-lg border text-xs space-y-1 ${
                       aiTestResult.ok
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                        : 'bg-red-50 border-red-200 text-red-900'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                        : 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900 text-red-900 dark:text-red-200'
                     }`}
                   >
                     <p className="font-semibold">
@@ -911,12 +925,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     )}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Run a live ping against the active Gemini model to verify API connectivity and response speed.
                   </p>
                 )}
 
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 tabular-nums">
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                   <span>Success Rate: {overview.metrics.successRate}%</span>
                   <span>Images Processed: {overview.metrics.totalImagesProcessed}</span>
                 </div>
@@ -924,22 +938,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {/* Recent OCR Extraction Jobs */}
-            <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900">Recent AI Extraction Jobs</h3>
-                <span className="text-xs text-slate-500 tabular-nums">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Recent AI Extraction Jobs
+                </h3>
+                <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   {overview.recentJobs.length} recorded
                 </span>
               </div>
 
               {overview.recentJobs.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-500">
+                <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   No OCR extractions have run since the server started. Upload a textbook page in New Deck to see live timing and split counts here.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
                       <tr>
                         <th className="px-4 py-2.5 font-semibold">Time</th>
                         <th className="px-4 py-2.5 font-semibold">Split Mode</th>
@@ -950,29 +966,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <th className="px-4 py-2.5 font-semibold">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 tabular-nums">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums">
                       {overview.recentJobs.map((job) => (
-                        <tr key={job.id} className="hover:bg-slate-50">
-                          <td className="px-4 py-2.5 text-slate-600 whitespace-nowrap">
+                        <tr key={job.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400 whitespace-nowrap">
                             {formatDateTime(job.timestamp)}
                           </td>
-                          <td className="px-4 py-2.5 text-slate-800">{job.splitMode}</td>
-                          <td className="px-4 py-2.5 font-mono text-slate-700">{job.modelUsed}</td>
-                          <td className="px-4 py-2.5 text-right text-slate-800">{job.imageCount}</td>
-                          <td className="px-4 py-2.5 text-right font-semibold text-slate-900">
+                          <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">
+                            {job.splitMode}
+                          </td>
+                          <td className="px-4 py-2.5 font-mono text-slate-700 dark:text-slate-300">
+                            {job.modelUsed}
+                          </td>
+                          <td className="px-4 py-2.5 text-right text-slate-800 dark:text-slate-200">
+                            {job.imageCount}
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-semibold text-slate-900 dark:text-slate-100">
                             {job.problemsExtracted}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono text-slate-700">
+                          <td className="px-4 py-2.5 text-right font-mono text-slate-700 dark:text-slate-300">
                             {job.durationMs}ms
                           </td>
                           <td className="px-4 py-2.5">
                             <span
                               className={`font-semibold ${
                                 job.status === 'success'
-                                  ? 'text-emerald-700'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
                                   : job.status === 'partial'
-                                    ? 'text-amber-700'
-                                    : 'text-red-700'
+                                    ? 'text-amber-700 dark:text-amber-400'
+                                    : 'text-red-700 dark:text-red-400'
                               }`}
                             >
                               {job.status === 'success'
@@ -994,10 +1016,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         {/* TAB 2: AI & OCR CONTROLS */}
         {activeTab === 'engine' && draftConfig && (
-          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6 max-w-4xl">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-6 max-w-4xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Primary Gemini OCR Model
                 </label>
                 <select
@@ -1008,7 +1030,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       ocrModel: e.target.value as AdminPlatformConfig['ocrModel'],
                     })
                   }
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 >
                   <option value="auto">Auto (gemini-4-hydrogen with Flash Lite fallback)</option>
                   <option value="gemini-4-hydrogen">gemini-4-hydrogen (Highest Math Accuracy)</option>
@@ -1017,7 +1039,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   AI Reasoning Depth
                 </label>
                 <select
@@ -1028,7 +1050,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       thinkingLevel: e.target.value as AdminPlatformConfig['thinkingLevel'],
                     })
                   }
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 >
                   <option value="minimal">Minimal (Ultra-fast OCR)</option>
                   <option value="low">Low (Balanced speed &amp; LaTeX precision)</option>
@@ -1037,7 +1059,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Max Photos per Upload Batch (1–20)
                 </label>
                 <input
@@ -1051,12 +1073,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       maxImagesPerBatch: Number(e.target.value) || 1,
                     })
                   }
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Max Problems Split per Page (1–30)
                 </label>
                 <input
@@ -1070,12 +1092,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       maxProblemsPerPage: Number(e.target.value) || 1,
                     })
                   }
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Default Slide Splitting Mode
                 </label>
                 <select
@@ -1086,7 +1108,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       defaultSplitMode: e.target.value as 'auto' | 'per-photo',
                     })
                   }
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 >
                   <option value="auto">1 Slide per Math Problem (Auto)</option>
                   <option value="per-photo">1 Slide per Photo</option>
@@ -1094,7 +1116,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Default Smart-Board Theme
                 </label>
                 <select
@@ -1105,7 +1127,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       defaultTemplateId: e.target.value as AdminPlatformConfig['defaultTemplateId'],
                     })
                   }
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 >
                   <option value="dark-board">Dark Board Mode</option>
                   <option value="classic-chalkboard">Classic White Chalkboard</option>
@@ -1115,7 +1137,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Custom AI OCR Instructions Addendum (Optional)
               </label>
               <textarea
@@ -1126,19 +1148,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   setDraftConfig({ ...draftConfig, customSystemPromptNote: e.target.value })
                 }
                 placeholder="e.g., Always keep Bengali board abbreviations in brackets and add an extra blank line before display integrals."
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
               />
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Appended to the server OCR prompt for all teachers when extracting textbook problems.
               </p>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => void handleResetConfig()}
                 disabled={savingConfig}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset Defaults</span>
@@ -1161,7 +1183,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   )
                 }
                 disabled={savingConfig}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-60"
               >
                 <Save className="w-4 h-4" />
                 <span>{savingConfig ? 'Saving...' : 'Save Engine Settings'}</span>
@@ -1174,12 +1196,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         {activeTab === 'presets' && draftConfig && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Board & University Quick Reference Tags */}
-            <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Board &amp; University Quick Reference Tags
                 </h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   Teachers can insert these 1-click reference tags beside any problem from the Slide Editor toolbar.
                 </p>
               </div>
@@ -1191,7 +1213,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   onChange={(e) => setNewExamRef(e.target.value)}
                   maxLength={50}
                   placeholder="e.g., [ঢা. বো. ২৪] or [BUET '23-24]"
-                  className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
                 <button
                   type="button"
@@ -1202,24 +1224,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     setNewExamRef('');
                     void savePresets(updated, draftConfig.customSymbols, `Added reference "${clean}".`);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold rounded-xl cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Tag</span>
                 </button>
               </div>
 
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-80 overflow-y-auto thin-scroll">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl max-h-80 overflow-y-auto thin-scroll">
                 {draftConfig.examReferences.map((tag) => (
                   <div key={tag} className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-800">{tag}</span>
+                    <span className="font-medium text-slate-800 dark:text-slate-200">{tag}</span>
                     <button
                       type="button"
                       onClick={() => {
                         const updated = draftConfig.examReferences.filter((t) => t !== tag);
                         void savePresets(updated, draftConfig.customSymbols, `Removed "${tag}".`);
                       }}
-                      className="p-1 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+                      className="p-1 text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 rounded cursor-pointer"
                       title={`Remove ${tag}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1230,15 +1252,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </section>
 
             {/* Custom LaTeX Formula Presets */}
-            <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Custom LaTeX Formula Presets</h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Custom LaTeX Formula Presets
+                </h3>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   Add frequently used HSC or admission formulas to the &ldquo;Exam Refs &amp; Presets&rdquo; tab in Math Symbol Keyboard.
                 </p>
               </div>
 
-              <div className="space-y-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+              <div className="space-y-3 p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input
                     type="text"
@@ -1246,7 +1270,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onChange={(e) => setNewSymLabel(e.target.value)}
                     maxLength={35}
                     placeholder="Short Label (e.g., Taylor Series)"
-                    className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                    className="px-3 py-2 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                   />
                   <input
                     type="text"
@@ -1254,7 +1278,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onChange={(e) => setNewSymTitle(e.target.value)}
                     maxLength={70}
                     placeholder="Tooltip Description (Optional)"
-                    className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                    className="px-3 py-2 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                   />
                 </div>
                 <input
@@ -1263,10 +1287,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   onChange={(e) => setNewSymLatex(e.target.value)}
                   maxLength={350}
                   placeholder="LaTeX formula e.g., \\int_{0}^{\\pi/2} \\sin^n x \\, dx"
-                  className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
                 {newSymLatex.trim() && (
-                  <div className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 overflow-x-auto">
+                  <div className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 overflow-x-auto">
                     <MathRichText content={newSymLatex} mode="equation" />
                   </div>
                 )}
@@ -1291,22 +1315,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       `Added preset "${created.label}".`,
                     );
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Formula Preset</span>
                 </button>
               </div>
 
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-72 overflow-y-auto thin-scroll">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl max-h-72 overflow-y-auto thin-scroll">
                 {draftConfig.customSymbols.map((sym) => (
                   <div
                     key={sym.id}
                     className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-slate-800">{sym.label}</p>
-                      <p className="font-mono text-[11px] text-slate-500 truncate">
+                      <p className="font-semibold text-slate-800 dark:text-slate-200">{sym.label}</p>
+                      <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate">
                         {sym.insertLatex}
                       </p>
                     </div>
@@ -1320,7 +1344,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           `Removed "${sym.label}".`,
                         );
                       }}
-                      className="p-1 text-slate-400 hover:text-red-600 rounded cursor-pointer shrink-0"
+                      className="p-1 text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 rounded cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1335,10 +1359,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         {activeTab === 'decks' && draftConfig && (
           <div className="space-y-6">
             {/* Global PDF Export Configuration */}
-            <section className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Global PDF Export Resolution
                   </label>
                   <select
@@ -1349,7 +1373,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         pdfPixelRatio: Number(e.target.value) as 1 | 1.5 | 2,
                       })
                     }
-                    className="w-full px-3 py-2 text-xs font-medium border border-slate-200 rounded-lg bg-white"
+                    className="w-full px-3 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                   >
                     <option value={1}>Standard 1080p (Fastest download)</option>
                     <option value={1.5}>Crisp 2880×1620 (Recommended)</option>
@@ -1357,7 +1381,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     JPEG Compression Quality ({Math.round(draftConfig.pdfQuality * 100)}%)
                   </label>
                   <input
@@ -1369,7 +1393,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onChange={(e) =>
                       setDraftConfig({ ...draftConfig, pdfQuality: Number(e.target.value) })
                     }
-                    className="w-full mt-2 accent-indigo-700"
+                    className="w-full mt-2 accent-indigo-700 dark:accent-indigo-500"
                   />
                 </div>
               </div>
@@ -1384,7 +1408,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     'PDF export preferences updated.',
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
               >
                 <FileSliders className="w-3.5 h-3.5" />
                 <span>Apply PDF Settings</span>
@@ -1392,37 +1416,37 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </section>
 
             {/* All Slide Decks Table */}
-            <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                     {isFirebaseAdmin ? 'All Cloud & Session Decks' : 'Local Session Decks'}
                   </h3>
-                  <p className="text-xs text-slate-500 tabular-nums">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     Showing {filteredDecks.length} of {combinedDecks.length} decks
                   </p>
                 </div>
                 <div className="relative w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={deckSearch}
                     onChange={(e) => setDeckSearch(e.target.value)}
                     placeholder="Search title, subject, owner..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                   />
                 </div>
               </div>
 
               {cloudError && (
-                <div className="m-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+                <div className="m-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 text-xs text-red-800 dark:text-red-200">
                   {cloudError}
                 </div>
               )}
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
                     <tr>
                       <th className="px-4 py-2.5 font-semibold">Deck Title</th>
                       <th className="px-4 py-2.5 font-semibold">Subject</th>
@@ -1432,25 +1456,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <th className="px-4 py-2.5 font-semibold text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 tabular-nums">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums">
                     {filteredDecks.map((deck) => {
                       const isCloud = !deck.id.startsWith('demo_') && deck.ownerId !== 'local-session' && deck.ownerId !== 'local-demo';
                       return (
-                        <tr key={deck.id} className="hover:bg-slate-50">
-                          <td className="px-4 py-3 font-semibold text-slate-900 max-w-[260px] truncate">
+                        <tr key={deck.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100 max-w-[260px] truncate">
                             {deck.title}
                             {deck.featured && (
-                              <span className="ml-2 text-[11px] font-medium text-amber-700">
+                              <span className="ml-2 text-[11px] font-medium text-amber-700 dark:text-amber-400">
                                 Featured
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-slate-600">{deck.subject || '—'}</td>
-                          <td className="px-4 py-3 font-mono text-slate-600">{deck.templateId}</td>
-                          <td className="px-4 py-3 text-right font-semibold text-slate-900">
+                          <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                            {deck.subject || '—'}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-400">
+                            {deck.templateId}
+                          </td>
+                          <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-slate-100">
                             {deck.slides?.length || deck.slideCount}
                           </td>
-                          <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
+                          <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">
                             {formatDateTime(deck.updatedAt || deck.createdAt)}
                           </td>
                           <td className="px-4 py-3">
@@ -1473,8 +1501,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   title={deck.featured ? 'Unfeature deck' : 'Feature deck'}
                                   className={`p-1.5 rounded-lg cursor-pointer ${
                                     deck.featured
-                                      ? 'text-amber-600 bg-amber-50'
-                                      : 'text-slate-400 hover:text-amber-600 hover:bg-slate-100'
+                                      ? 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60'
+                                      : 'text-slate-400 dark:text-slate-500 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                                   }`}
                                 >
                                   <Star className="w-3.5 h-3.5" />
@@ -1484,7 +1512,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 type="button"
                                 onClick={() => onOpenDeck(deck)}
                                 title="Open in Slide Editor"
-                                className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg cursor-pointer"
+                                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded-lg cursor-pointer"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -1492,7 +1520,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 type="button"
                                 onClick={() => onDownloadPdf(deck)}
                                 title="Export PDF"
-                                className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                               >
                                 <Download className="w-3.5 h-3.5" />
                               </button>
@@ -1516,7 +1544,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     }
                                   }}
                                   title="Delete deck"
-                                  className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                                  className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -1537,47 +1565,49 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         {activeTab === 'users' && (
           <div className="space-y-6">
             {!isFirebaseAdmin ? (
-              <section className="bg-white border border-slate-200 rounded-xl p-8 text-center max-w-xl mx-auto space-y-3">
-                <Users className="w-8 h-8 text-indigo-700 mx-auto" />
-                <h3 className="text-base font-bold text-slate-900">
+              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center max-w-xl mx-auto space-y-3">
+                <Users className="w-8 h-8 text-indigo-700 dark:text-indigo-400 mx-auto" />
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   Sign In as Cloud Admin to Manage Teachers
                 </h3>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   To inspect registered teacher accounts, update institutions, suspend accounts, or grant delegated admin permissions in Firestore, sign in with your verified admin account ({' '}
                   <span className="font-mono">mdrazzak131979@gmail.com</span>).
                 </p>
                 <button
                   type="button"
                   onClick={onOpenAuth}
-                  className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold rounded-xl cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl cursor-pointer"
                 >
                   <span>Sign In with Google</span>
                 </button>
               </section>
             ) : (
-              <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">Registered Teachers</h3>
-                    <p className="text-xs text-slate-500 tabular-nums">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      Registered Teachers
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       {cloudUsers.length} teacher profiles · {delegatedAdmins.length} delegated admins
                     </p>
                   </div>
                   <div className="relative w-full sm:w-64">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Search name, email, institution..."
-                      className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                     />
                   </div>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
                       <tr>
                         <th className="px-4 py-2.5 font-semibold">Teacher</th>
                         <th className="px-4 py-2.5 font-semibold">Email</th>
@@ -1587,7 +1617,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         <th className="px-4 py-2.5 font-semibold text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {filteredUsers.map((u) => {
                         const isPrimaryAdmin = u.email === 'mdrazzak131979@gmail.com';
                         const hasAdminDoc = delegatedAdmins.some((a) => a.uid === u.uid);
@@ -1595,19 +1625,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         const suspended = u.status === 'suspended';
 
                         return (
-                          <tr key={u.uid} className="hover:bg-slate-50">
-                            <td className="px-4 py-3 font-semibold text-slate-900">
+                          <tr key={u.uid} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                            <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
                               {u.displayName}
                             </td>
-                            <td className="px-4 py-3 font-mono text-slate-600">{u.email}</td>
-                            <td className="px-4 py-3 text-slate-600">
+                            <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-400">
+                              {u.email}
+                            </td>
+                            <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
                               {editingInstitutionUid === u.uid ? (
                                 <div className="flex items-center gap-1.5">
                                   <input
                                     type="text"
                                     value={institutionDraft}
                                     onChange={(e) => setInstitutionDraft(e.target.value)}
-                                    className="px-2 py-1 text-xs border border-slate-300 rounded w-36"
+                                    className="px-2 py-1 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded w-36"
                                   />
                                   <button
                                     type="button"
@@ -1618,7 +1650,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       setEditingInstitutionUid(null);
                                       void loadCloudData();
                                     }}
-                                    className="px-2 py-1 bg-indigo-700 text-white rounded text-[11px] font-semibold cursor-pointer"
+                                    className="px-2 py-1 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white rounded text-[11px] font-semibold cursor-pointer"
                                   >
                                     Save
                                   </button>
@@ -1630,7 +1662,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     setEditingInstitutionUid(u.uid);
                                     setInstitutionDraft(u.institution || '');
                                   }}
-                                  className="text-left hover:text-indigo-700 cursor-pointer"
+                                  className="text-left hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer"
                                 >
                                   {u.institution || 'Click to set'}
                                 </button>
@@ -1639,13 +1671,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             <td className="px-4 py-3">
                               <span
                                 className={`font-semibold ${
-                                  suspended ? 'text-red-700' : 'text-emerald-700'
+                                  suspended
+                                    ? 'text-red-700 dark:text-red-400'
+                                    : 'text-emerald-700 dark:text-emerald-400'
                                 }`}
                               >
                                 {suspended ? 'Suspended' : 'Active'}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-slate-700">
+                            <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
                               {isAdminUser ? 'Admin' : 'Teacher'}
                             </td>
                             <td className="px-4 py-3">
@@ -1666,7 +1700,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       }
                                       void loadCloudData();
                                     }}
-                                    className="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg font-medium text-slate-700 cursor-pointer"
+                                    className="px-2.5 py-1 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
                                   >
                                     {suspended ? 'Activate' : 'Suspend'}
                                   </button>
@@ -1695,7 +1729,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       }
                                       void loadCloudData();
                                     }}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 rounded-lg font-medium text-slate-700 cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-700 dark:hover:text-indigo-300 rounded-lg font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
                                   >
                                     <ShieldCheck className="w-3.5 h-3.5" />
                                     <span>{hasAdminDoc ? 'Revoke Admin' : 'Make Admin'}</span>
@@ -1716,10 +1750,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         {/* TAB 6: PLATFORM ANNOUNCEMENTS & DEMO CONTROLS */}
         {activeTab === 'announcements' && draftConfig && (
-          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6 max-w-3xl">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-6 max-w-3xl">
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Teacher Dashboard Announcement Banner
                 </label>
                 <input
@@ -1730,13 +1764,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     setDraftConfig({ ...draftConfig, announcementBanner: e.target.value })
                   }
                   placeholder="Leave empty to hide banner, e.g., HSC 2026 Exam Reference presets updated!"
-                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Banner Tone
                   </label>
                   <select
@@ -1747,7 +1781,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         announcementTone: e.target.value as 'info' | 'warning' | 'success',
                       })
                     }
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                   >
                     <option value="info">Information (Indigo)</option>
                     <option value="success">Release / Positive (Emerald)</option>
@@ -1756,14 +1790,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
 
                 <div className="flex items-end">
-                  <label className="flex items-center gap-2.5 text-sm text-slate-800 cursor-pointer py-2">
+                  <label className="flex items-center gap-2.5 text-sm text-slate-800 dark:text-slate-200 cursor-pointer py-2">
                     <input
                       type="checkbox"
                       checked={draftConfig.allowGuestDemo}
                       onChange={(e) =>
                         setDraftConfig({ ...draftConfig, allowGuestDemo: e.target.checked })
                       }
-                      className="w-4 h-4 accent-indigo-700 rounded"
+                      className="w-4 h-4 accent-indigo-700 dark:accent-indigo-500 rounded"
                     />
                     <span>Show Starter Sample Deck for Guests</span>
                   </label>
@@ -1771,7 +1805,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Maintenance Mode Message
                 </label>
                 <textarea
@@ -1781,12 +1815,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   onChange={(e) =>
                     setDraftConfig({ ...draftConfig, maintenanceMessage: e.target.value })
                   }
-                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -1796,7 +1830,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     text: 'Starter HSC Higher Math sample deck restored to My Slides.',
                   });
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>Restore Starter Sample Deck</span>
@@ -1816,7 +1850,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   )
                 }
                 disabled={savingConfig}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-60"
               >
                 <Save className="w-4 h-4" />
                 <span>Save Notice Settings</span>
@@ -1828,10 +1862,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         {/* TAB 7: SECURITY & AUDIT LOG */}
         {activeTab === 'security' && overview && (
           <div className="space-y-6">
-            <section className="bg-white border border-slate-200 rounded-xl p-6 max-w-2xl space-y-4">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 max-w-2xl space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Admin Passcode &amp; Session</h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Admin Passcode &amp; Session
+                </h3>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {overview.envPasscodeManaged
                     ? 'Passcode is currently enforced via the ADMIN_PASSCODE environment secret.'
                     : 'Passcode is hashed with scrypt in server memory. Set ADMIN_PASSCODE in Settings > Secrets for persistent cloud deploys.'}
@@ -1846,7 +1882,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onChange={(e) => setCurPasscode(e.target.value)}
                     placeholder="Current passcode"
                     required
-                    className="px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg"
+                    className="px-3 py-2 text-xs font-mono bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   />
                   <input
                     type="password"
@@ -1855,11 +1891,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     placeholder="New passcode (4+ chars)"
                     minLength={4}
                     required
-                    className="px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg"
+                    className="px-3 py-2 text-xs font-mono bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold rounded-lg cursor-pointer"
+                    className="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg cursor-pointer"
                   >
                     Rotate Passcode
                   </button>
@@ -1868,24 +1904,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </section>
 
             {/* Audit Trail */}
-            <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900">Admin Activity &amp; Audit Trail</h3>
-                <span className="text-xs text-slate-500 tabular-nums">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Admin Activity &amp; Audit Trail
+                </h3>
+                <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   {overview.auditLogs.length + cloudAuditLogs.length} events
                 </span>
               </div>
 
-              <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto thin-scroll">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-96 overflow-y-auto thin-scroll">
                 {cloudAuditLogs.map((log) => (
                   <div key={log.id} className="px-5 py-3 flex items-start justify-between gap-4 text-xs">
                     <div>
-                      <p className="font-semibold text-slate-900">
-                        {log.action} <span className="font-normal text-slate-500">· Cloud</span>
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">
+                        {log.action}{' '}
+                        <span className="font-normal text-slate-500 dark:text-slate-400">· Cloud</span>
                       </p>
-                      <p className="mt-0.5 text-slate-600">{log.summary}</p>
+                      <p className="mt-0.5 text-slate-600 dark:text-slate-400">{log.summary}</p>
                     </div>
-                    <span className="text-slate-500 font-mono whitespace-nowrap tabular-nums">
+                    <span className="text-slate-500 dark:text-slate-400 font-mono whitespace-nowrap tabular-nums">
                       {formatDateTime(log.createdAt)}
                     </span>
                   </div>
@@ -1893,18 +1932,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {overview.auditLogs.map((log) => (
                   <div key={log.id} className="px-5 py-3 flex items-start justify-between gap-4 text-xs">
                     <div>
-                      <p className="font-semibold text-slate-900">
-                        {log.action} <span className="font-normal text-slate-500">· Server</span>
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">
+                        {log.action}{' '}
+                        <span className="font-normal text-slate-500 dark:text-slate-400">· Server</span>
                       </p>
-                      <p className="mt-0.5 text-slate-600">{log.summary}</p>
+                      <p className="mt-0.5 text-slate-600 dark:text-slate-400">{log.summary}</p>
                     </div>
-                    <span className="text-slate-500 font-mono whitespace-nowrap tabular-nums">
+                    <span className="text-slate-500 dark:text-slate-400 font-mono whitespace-nowrap tabular-nums">
                       {formatDateTime(log.timestamp)}
                     </span>
                   </div>
                 ))}
                 {overview.auditLogs.length === 0 && cloudAuditLogs.length === 0 && (
-                  <div className="p-8 text-center text-xs text-slate-500">
+                  <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     No admin audit events recorded yet.
                   </div>
                 )}
