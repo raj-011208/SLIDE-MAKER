@@ -1,7 +1,7 @@
-export type SlideSizePresetId = '16:9' | '101x56' | '4:3' | 'a4-landscape' | 'custom';
+export type SlideSizePresetId = '16:9' | '1280x720' | '101x56' | '4:3' | 'a4-landscape' | 'custom';
 export type SlideResolutionScale = 1 | 1.5 | 2 | 3;
 export type SlideExportFormat = 'png' | 'jpeg';
-export type CustomSizeUnit = 'cm' | 'px';
+export type CustomSizeUnit = 'cm' | 'px' | 'pt';
 
 export interface SlideFormatSettings {
   sizePreset: SlideSizePresetId;
@@ -20,7 +20,7 @@ export interface SlideSizePreset {
   detail: string;
   stageWidth: number;
   stageHeight: number;
-  pdfUnit: 'px' | 'cm';
+  pdfUnit: 'px' | 'cm' | 'pt';
   pdfWidth: number;
   pdfHeight: number;
 }
@@ -37,7 +37,7 @@ export interface ResolvedSlideDimensions {
   sizePreset: SlideSizePresetId;
   stageWidth: number;
   stageHeight: number;
-  pdfUnit: 'px' | 'cm';
+  pdfUnit: 'px' | 'cm' | 'pt';
   pdfWidth: number;
   pdfHeight: number;
   aspectRatio: number;
@@ -58,6 +58,17 @@ export const SLIDE_SIZE_PRESETS: SlideSizePreset[] = [
     pdfUnit: 'px',
     pdfWidth: 1920,
     pdfHeight: 1080,
+  },
+  {
+    id: '1280x720',
+    label: '1280 × 720 pt Lecture PDF (16:9)',
+    shortLabel: '1280 × 720 pt',
+    detail: '45.16 × 25.4 cm · 1920×1080',
+    stageWidth: 1920,
+    stageHeight: 1080,
+    pdfUnit: 'pt',
+    pdfWidth: 1280,
+    pdfHeight: 720,
   },
   {
     id: '101x56',
@@ -108,10 +119,10 @@ export const SLIDE_SIZE_PRESETS: SlideSizePreset[] = [
 export const SLIDE_RESOLUTION_OPTIONS: SlideResolutionOption[] = [
   {
     scale: 1,
-    label: 'Standard HD (1×)',
-    shortLabel: '1× HD',
-    badgeText: '1920w',
-    detail: 'Fastest export',
+    label: 'Full HD 1080p (1×)',
+    shortLabel: '1× 1080p',
+    badgeText: '1920×1080',
+    detail: 'Standard lecture PDF resolution',
   },
   {
     scale: 1.5,
@@ -157,6 +168,7 @@ function sanitizeScale(val: unknown): SlideResolutionScale {
 function sanitizePreset(val: unknown): SlideSizePresetId {
   if (
     val === '16:9' ||
+    val === '1280x720' ||
     val === '101x56' ||
     val === '4:3' ||
     val === 'a4-landscape' ||
@@ -184,7 +196,7 @@ export function sanitizeSlideFormatSettings(
       Number.isFinite(customHeight) && customHeight >= 10 && customHeight <= 10000
         ? customHeight
         : DEFAULT_SLIDE_FORMAT_SETTINGS.customHeight,
-    customUnit: raw?.customUnit === 'px' ? 'px' : 'cm',
+    customUnit: raw?.customUnit === 'px' ? 'px' : raw?.customUnit === 'pt' ? 'pt' : 'cm',
     resolutionScale: sanitizeScale(raw?.resolutionScale),
     exportFormat: raw?.exportFormat === 'jpeg' ? 'jpeg' : 'png',
     jpegQuality:
@@ -238,7 +250,12 @@ export function resolveSlideDimensions(
     aspectRatio: preset.stageWidth / preset.stageHeight,
     outputPixelWidth,
     outputPixelHeight,
-    sizeLabel: preset.id === '101x56' ? '101 × 56 cm' : preset.detail,
+    sizeLabel:
+      preset.id === '101x56'
+        ? '101 × 56 cm'
+        : preset.id === '1280x720'
+          ? '1280 × 720 pt'
+          : preset.detail,
     resolutionLabel: `${outputPixelWidth} × ${outputPixelHeight} px (${settings.resolutionScale}×)`,
   };
 }

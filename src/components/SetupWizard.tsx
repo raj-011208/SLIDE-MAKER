@@ -629,6 +629,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                   >
                     <option value="cm">cm</option>
                     <option value="px">px</option>
+                    <option value="pt">pt</option>
                   </select>
                 </div>
               </div>

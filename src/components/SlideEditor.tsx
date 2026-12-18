@@ -534,9 +534,11 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
               <span>
                 {formatSettings.sizePreset === '101x56'
                   ? '101×56'
-                  : formatSettings.sizePreset === 'custom'
-                    ? `${formatSettings.customWidth}×${formatSettings.customHeight}`
-                    : formatSettings.sizePreset.toUpperCase()}
+                  : formatSettings.sizePreset === '1280x720'
+                    ? '1280×720 pt'
+                    : formatSettings.sizePreset === 'custom'
+                      ? `${formatSettings.customWidth}×${formatSettings.customHeight}`
+                      : formatSettings.sizePreset.toUpperCase()}
                 {' · '}
                 {formatSettings.resolutionScale}× {formatSettings.exportFormat.toUpperCase()}
               </span>
@@ -652,6 +654,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                         >
                           <option value="cm">cm</option>
                           <option value="px">px</option>
+                          <option value="pt">pt</option>
                         </select>
                       </div>
                     </div>

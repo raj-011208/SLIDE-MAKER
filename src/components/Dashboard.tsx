@@ -269,7 +269,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>
-                        {deckDims.sizePreset === '101x56' ? '101×56' : deckDims.sizeLabel}
+                        {deckDims.sizePreset === '101x56'
+                          ? '101×56'
+                          : deckDims.sizePreset === '1280x720'
+                            ? '1280×720 pt'
+                            : deckDims.sizeLabel}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{formatDate(deck.updatedAt || deck.createdAt)}</span>
