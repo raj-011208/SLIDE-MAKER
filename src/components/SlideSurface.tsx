@@ -9,6 +9,8 @@ interface SlideSurfaceProps {
   customBackgroundUrl?: string;
   slideIndex: number;
   totalSlides: number;
+  stageWidth?: number;
+  stageHeight?: number;
   interactive?: boolean;
   selectedBlockId?: string | null;
   editingBlockId?: string | null;
@@ -19,7 +21,7 @@ interface SlideSurfaceProps {
 }
 
 /**
- * Pure 1920x1080 virtual stage used identically for Editor, Thumbnails, Dashboard previews, and 4K PDF export.
+ * Virtual slide stage used identically for Editor, Thumbnails, Dashboard previews, PNG & PDF export.
  */
 export const SlideSurface: React.FC<SlideSurfaceProps> = ({
   slide,
@@ -27,6 +29,8 @@ export const SlideSurface: React.FC<SlideSurfaceProps> = ({
   customBackgroundUrl,
   slideIndex,
   totalSlides,
+  stageWidth = 1920,
+  stageHeight = 1080,
   interactive = false,
   selectedBlockId = null,
   editingBlockId = null,
@@ -37,11 +41,14 @@ export const SlideSurface: React.FC<SlideSurfaceProps> = ({
 }) => {
   const spec = getTemplateSpec(templateId);
   const useCustomBg = templateId === 'custom' && Boolean(customBackgroundUrl);
+  const isRemoteUrl = Boolean(customBackgroundUrl && /^https?:/i.test(customBackgroundUrl));
 
   return (
     <div
-      className="relative w-[1920px] h-[1080px] overflow-hidden select-none"
+      className="relative overflow-hidden select-none"
       style={{
+        width: `${stageWidth}px`,
+        height: `${stageHeight}px`,
         background: useCustomBg ? '#0f172a' : spec.backgroundCss,
         fontFamily: '"DM Sans", "Hind Siliguri", system-ui, sans-serif',
       }}
@@ -51,7 +58,7 @@ export const SlideSurface: React.FC<SlideSurfaceProps> = ({
         <img
           src={customBackgroundUrl}
           alt="Custom slide background"
-          crossOrigin="anonymous"
+          crossOrigin={isRemoteUrl ? 'anonymous' : undefined}
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover pointer-events-none"
         />

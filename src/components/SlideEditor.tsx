@@ -4,7 +4,9 @@ import {
   Check,
   Copy,
   Download,
+  FileImage,
   Loader2,
+  Maximize2,
   Palette,
   Plus,
   Save,
@@ -16,6 +18,14 @@ import {
 import type { User } from 'firebase/auth';
 import { BUILTIN_TEMPLATES, createBlankSlide, getTemplateSpec } from '../data/templates';
 import { MathRichText } from '../lib/mathRenderer';
+import {
+  SLIDE_RESOLUTION_OPTIONS,
+  SLIDE_SIZE_PRESETS,
+  resolveSlideDimensions,
+  type CustomSizeUnit,
+  type SlideFormatSettings,
+  type SlideSizePresetId,
+} from '../lib/slideFormat';
 import { MathToolbar } from './MathToolbar';
 import { SlideSurface } from './SlideSurface';
 import { SlideThumbnail } from './SlideThumbnail';
@@ -33,13 +43,20 @@ interface SlideEditorProps {
   user: User | null;
   saving: boolean;
   exporting: boolean;
-  exportProgress: { current: number; total: number } | null;
+  exportingPng?: boolean;
+  exportProgress: { current: number; total: number; percent?: number } | null;
   saveStatusMessage: string | null;
   platformConfig?: PlatformPublicConfig | null;
+  formatSettings: SlideFormatSettings;
+  onChangeFormatSettings: (next: SlideFormatSettings) => void;
   onBack: () => void;
   onChangeDeck: (updated: SlideDeck) => void;
   onSaveDeck: (deck: SlideDeck) => Promise<void>;
   onDownloadPdf: (deck: SlideDeck) => Promise<void>;
+  onDownloadSlidePng?: (deck: SlideDeck, slideIndex: number) => Promise<void>;
+  onCancelExport?: () => void;
+  externalSlideIndex?: number;
+  onActiveSlideIndexChange?: (index: number) => void;
 }
 
 type DragState =
@@ -67,19 +84,27 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
   user,
   saving,
   exporting,
+  exportingPng = false,
   exportProgress,
   saveStatusMessage,
   platformConfig,
+  formatSettings,
+  onChangeFormatSettings,
   onBack,
   onChangeDeck,
   onSaveDeck,
   onDownloadPdf,
+  onDownloadSlidePng,
+  onCancelExport,
+  externalSlideIndex,
+  onActiveSlideIndexChange,
 }) => {
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(true);
   const [templateMenuOpen, setTemplateMenuOpen] = useState(false);
+  const [formatMenuOpen, setFormatMenuOpen] = useState(false);
   const [draggedSlideIdx, setDraggedSlideIdx] = useState<number | null>(null);
 
   const stageContainerRef = useRef<HTMLDivElement>(null);
@@ -87,12 +112,34 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
   const [stageScale, setStageScale] = useState(0.5);
   const [dragState, setDragState] = useState<DragState>(null);
 
+  const dims = resolveSlideDimensions(formatSettings);
+  const exportPercent = exportProgress
+    ? Math.min(
+        100,
+        Math.max(
+          0,
+          exportProgress.percent ??
+            Math.round((exportProgress.current / Math.max(1, exportProgress.total)) * 100),
+        ),
+      )
+    : 0;
   const safeSlideIndex = Math.min(activeSlideIndex, Math.max(0, deck.slides.length - 1));
+
+  useEffect(() => {
+    if (typeof externalSlideIndex === 'number' && externalSlideIndex >= 0) {
+      setActiveSlideIndex(Math.min(externalSlideIndex, Math.max(0, deck.slides.length - 1)));
+    }
+  }, [externalSlideIndex, deck.slides.length]);
+
+  useEffect(() => {
+    onActiveSlideIndexChange?.(safeSlideIndex);
+  }, [safeSlideIndex, onActiveSlideIndexChange]);
+
   const activeSlide = deck.slides[safeSlideIndex];
   const selectedBlock = activeSlide?.blocks.find((b) => b.id === selectedBlockId) || null;
   const editingBlock = activeSlide?.blocks.find((b) => b.id === editingBlockId) || null;
 
-  // Responsive 16:9 Stage Scaling
+  // Responsive Dynamic Stage Scaling (101x56, 16:9, 4:3, A4, Custom)
   useEffect(() => {
     const el = stageContainerRef.current;
     if (!el) return;
@@ -101,8 +148,8 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (w > 0 && h > 0) {
-        const scaleW = w / 1920;
-        const scaleH = h / 1080;
+        const scaleW = w / dims.stageWidth;
+        const scaleH = h / dims.stageHeight;
         setStageScale(Math.min(scaleW, scaleH));
       }
     };
@@ -111,9 +158,9 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
     const observer = new ResizeObserver(updateScale);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [paletteOpen, editingBlockId]);
+  }, [paletteOpen, editingBlockId, dims.stageWidth, dims.stageHeight]);
 
-  // Global Pointer Move / Up for smooth Drag & Resize in 1920x1080 coordinates
+  // Global Pointer Move / Up for smooth Drag & Resize in stage coordinates
   useEffect(() => {
     if (!dragState || !activeSlide) return;
 
@@ -130,18 +177,27 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
             if (dragState.type === 'move') {
               return {
                 ...b,
-                x: Math.max(20, Math.min(1920 - b.width - 20, Math.round(dragState.origX + dx))),
-                y: Math.max(20, Math.min(1080 - 80, Math.round(dragState.origY + dy))),
+                x: Math.max(
+                  20,
+                  Math.min(dims.stageWidth - b.width - 20, Math.round(dragState.origX + dx)),
+                ),
+                y: Math.max(20, Math.min(dims.stageHeight - 80, Math.round(dragState.origY + dy))),
               };
             } else {
               const nextW =
                 dragState.handle === 's'
                   ? b.width
-                  : Math.max(240, Math.min(1880 - b.x, Math.round(dragState.origW + dx)));
+                  : Math.max(
+                      240,
+                      Math.min(dims.stageWidth - 40 - b.x, Math.round(dragState.origW + dx)),
+                    );
               const nextH =
                 dragState.handle === 'e'
                   ? b.height
-                  : Math.max(70, Math.min(1040 - b.y, Math.round(dragState.origH + dy)));
+                  : Math.max(
+                      70,
+                      Math.min(dims.stageHeight - 40 - b.y, Math.round(dragState.origH + dy)),
+                    );
               return { ...b, width: nextW, height: nextH };
             }
           }),
@@ -161,7 +217,16 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
     };
-  }, [dragState, stageScale, deck, safeSlideIndex, activeSlide, onChangeDeck]);
+  }, [
+    dragState,
+    stageScale,
+    deck,
+    safeSlideIndex,
+    activeSlide,
+    onChangeDeck,
+    dims.stageWidth,
+    dims.stageHeight,
+  ]);
 
   const updateActiveSlide = (updater: (slide: Slide) => Slide) => {
     const updatedSlides = deck.slides.map((s, idx) =>
@@ -413,8 +478,11 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
           <div className="relative">
             <button
               type="button"
-              onClick={() => setTemplateMenuOpen((o) => !o)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              onClick={() => {
+                setFormatMenuOpen(false);
+                setTemplateMenuOpen((o) => !o);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Palette className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
               <span>Theme</span>
@@ -450,11 +518,225 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
               </div>
             )}
           </div>
+
+          {/* Web Slide Size & Resolution Switcher */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setTemplateMenuOpen(false);
+                setFormatMenuOpen((o) => !o);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+              title="Set web slide size (including 101×56) and export resolution"
+            >
+              <Maximize2 className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
+              <span>
+                {formatSettings.sizePreset === '101x56'
+                  ? '101×56'
+                  : formatSettings.sizePreset === 'custom'
+                    ? `${formatSettings.customWidth}×${formatSettings.customHeight}`
+                    : formatSettings.sizePreset.toUpperCase()}
+                {' · '}
+                {formatSettings.resolutionScale}× {formatSettings.exportFormat.toUpperCase()}
+              </span>
+            </button>
+
+            {formatMenuOpen && (
+              <div className="absolute left-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-4 z-50 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      Web Slide Size &amp; Resolution
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      {dims.sizeLabel} · {dims.outputPixelWidth}×{dims.outputPixelHeight} px
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFormatMenuOpen(false)}
+                    className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
+                    aria-label="Close slide settings"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Slide Size Presets */}
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Slide Size &amp; Ratio
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {SLIDE_SIZE_PRESETS.map((preset) => {
+                      const active = formatSettings.sizePreset === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() =>
+                            onChangeFormatSettings({
+                              ...formatSettings,
+                              sizePreset: preset.id as SlideSizePresetId,
+                            })
+                          }
+                          className={`px-2.5 py-2 rounded-lg border text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'border-indigo-700 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200'
+                              : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          <div className="text-xs font-semibold whitespace-nowrap">
+                            {preset.shortLabel}
+                          </div>
+                          <div className="text-[11px] opacity-75 tabular-nums truncate">
+                            {preset.detail}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {formatSettings.sizePreset === 'custom' && (
+                    <div className="pt-2 grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                          Width
+                        </label>
+                        <input
+                          type="number"
+                          min={10}
+                          max={10000}
+                          value={formatSettings.customWidth}
+                          onChange={(e) =>
+                            onChangeFormatSettings({
+                              ...formatSettings,
+                              customWidth: Math.max(10, Number(e.target.value) || 101),
+                            })
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs tabular-nums bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                          Height
+                        </label>
+                        <input
+                          type="number"
+                          min={10}
+                          max={10000}
+                          value={formatSettings.customHeight}
+                          onChange={(e) =>
+                            onChangeFormatSettings({
+                              ...formatSettings,
+                              customHeight: Math.max(10, Number(e.target.value) || 56),
+                            })
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs tabular-nums bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                          Unit
+                        </label>
+                        <select
+                          value={formatSettings.customUnit}
+                          onChange={(e) =>
+                            onChangeFormatSettings({
+                              ...formatSettings,
+                              customUnit: e.target.value as CustomSizeUnit,
+                            })
+                          }
+                          className="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
+                        >
+                          <option value="cm">cm</option>
+                          <option value="px">px</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Export Resolution Scale */}
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Resolution Sharpness
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {SLIDE_RESOLUTION_OPTIONS.map((opt) => {
+                      const active = formatSettings.resolutionScale === opt.scale;
+                      return (
+                        <button
+                          key={opt.scale}
+                          type="button"
+                          onClick={() =>
+                            onChangeFormatSettings({
+                              ...formatSettings,
+                              resolutionScale: opt.scale,
+                            })
+                          }
+                          className={`px-2.5 py-1.5 rounded-lg border text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'border-indigo-700 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200'
+                              : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-xs font-semibold">
+                            <span>{opt.shortLabel}</span>
+                            <span className="text-[10px] opacity-75 tabular-nums">
+                              {opt.badgeText}
+                            </span>
+                          </div>
+                          <div className="text-[10px] opacity-75 truncate">{opt.detail}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Lossless PNG vs JPEG Format */}
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Image Compression Inside PDF
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-950 rounded-lg">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChangeFormatSettings({ ...formatSettings, exportFormat: 'png' })
+                      }
+                      className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                        formatSettings.exportFormat === 'png'
+                          ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      Lossless PNG (Crisp)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChangeFormatSettings({ ...formatSettings, exportFormat: 'jpeg' })
+                      }
+                      className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                        formatSettings.exportFormat === 'jpeg'
+                          ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      Compact JPEG
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {saveStatusMessage && (
-            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hidden lg:inline">
+            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hidden xl:inline">
               {saveStatusMessage}
             </span>
           )}
@@ -463,7 +745,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
             type="button"
             onClick={() => void onSaveDeck(deck)}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             {saving ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-700 dark:text-indigo-400" />
@@ -473,11 +755,28 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
             <span>{saving ? 'Saving...' : user ? 'Save to Account' : 'Save (Sign In)'}</span>
           </button>
 
+          {onDownloadSlidePng && (
+            <button
+              type="button"
+              onClick={() => void onDownloadSlidePng(deck, safeSlideIndex)}
+              disabled={exportingPng || exporting}
+              title={`Download Slide ${safeSlideIndex + 1} as crisp ${dims.outputPixelWidth}×${dims.outputPixelHeight} PNG`}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 tabular-nums"
+            >
+              {exportingPng ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-700 dark:text-indigo-400" />
+              ) : (
+                <FileImage className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
+              )}
+              <span>{exportingPng ? `PNG ${exportPercent}%` : 'Slide PNG'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => void onDownloadPdf(deck)}
-            disabled={exporting}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+            disabled={exporting || exportingPng}
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 tabular-nums"
           >
             {exporting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -486,12 +785,39 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
             )}
             <span>
               {exporting && exportProgress
-                ? `Exporting ${exportProgress.current}/${exportProgress.total}...`
+                ? `Exporting ${exportPercent}% (${exportProgress.current}/${exportProgress.total})`
                 : 'Download High-Res PDF'}
             </span>
           </button>
+
+          {(exporting || exportingPng) && onCancelExport && (
+            <button
+              type="button"
+              onClick={onCancelExport}
+              className="inline-flex items-center gap-1 px-3 py-2 bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/70 hover:bg-red-50 dark:hover:bg-red-950/60 text-red-700 dark:text-red-400 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Cancel</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {(exporting || exportingPng) && (
+        <div
+          role="progressbar"
+          aria-valuenow={exportPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Slide export progress"
+          className="w-full h-1 bg-slate-200 dark:bg-slate-800 shrink-0"
+        >
+          <div
+            className="h-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-200 ease-out"
+            style={{ width: `${exportPercent}%` }}
+          />
+        </div>
+      )}
 
       {/* Formatting & Math Symbol Toolbar */}
       <MathToolbar
@@ -592,6 +918,8 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                       customBackgroundUrl={deck.customBackgroundUrl}
                       slideIndex={idx}
                       totalSlides={deck.slides.length}
+                      stageWidth={dims.stageWidth}
+                      stageHeight={dims.stageHeight}
                     />
                   </div>
                 </div>
@@ -602,27 +930,29 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
 
         {/* Center Stage + Inline LaTeX & Text Editor Drawer */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
-          {/* 16:9 Stage Area */}
+          {/* Dynamic Web Slide Stage Area */}
           <div
             ref={stageContainerRef}
             onClick={() => {
               setSelectedBlockId(null);
               setEditingBlockId(null);
+              setFormatMenuOpen(false);
+              setTemplateMenuOpen(false);
             }}
             className="flex-1 p-5 sm:p-8 flex items-center justify-center overflow-hidden min-h-0"
           >
             {activeSlide && (
               <div
                 style={{
-                  width: Math.round(1920 * stageScale),
-                  height: Math.round(1080 * stageScale),
+                  width: Math.round(dims.stageWidth * stageScale),
+                  height: Math.round(dims.stageHeight * stageScale),
                 }}
                 className="relative rounded-xl shadow-xl border border-slate-300/70 dark:border-slate-700/80 overflow-hidden bg-slate-900 shrink-0"
               >
                 <div
                   style={{
-                    width: 1920,
-                    height: 1080,
+                    width: dims.stageWidth,
+                    height: dims.stageHeight,
                     transform: `scale(${stageScale})`,
                     transformOrigin: 'top left',
                   }}
@@ -633,6 +963,8 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
                     customBackgroundUrl={deck.customBackgroundUrl}
                     slideIndex={safeSlideIndex}
                     totalSlides={deck.slides.length}
+                    stageWidth={dims.stageWidth}
+                    stageHeight={dims.stageHeight}
                     interactive
                     selectedBlockId={selectedBlockId}
                     editingBlockId={editingBlockId}

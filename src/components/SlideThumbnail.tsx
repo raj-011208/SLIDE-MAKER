@@ -8,6 +8,8 @@ interface SlideThumbnailProps {
   customBackgroundUrl?: string;
   slideIndex: number;
   totalSlides: number;
+  stageWidth?: number;
+  stageHeight?: number;
   className?: string;
 }
 
@@ -17,6 +19,8 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = ({
   customBackgroundUrl,
   slideIndex,
   totalSlides,
+  stageWidth = 1920,
+  stageHeight = 1080,
   className = '',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -29,7 +33,7 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = ({
     const updateScale = () => {
       const w = el.clientWidth;
       if (w > 0) {
-        setScale(w / 1920);
+        setScale(w / stageWidth);
       }
     };
 
@@ -37,17 +41,18 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = ({
     const observer = new ResizeObserver(updateScale);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [stageWidth]);
 
   return (
     <div
       ref={containerRef}
-      className={`relative w-full aspect-video overflow-hidden bg-slate-900 ${className}`}
+      style={{ aspectRatio: `${stageWidth} / ${stageHeight}` }}
+      className={`relative w-full overflow-hidden bg-slate-900 ${className}`}
     >
       <div
         style={{
-          width: 1920,
-          height: 1080,
+          width: stageWidth,
+          height: stageHeight,
           transform: `scale(${scale})`,
           transformOrigin: 'top left',
         }}
@@ -59,6 +64,8 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = ({
           customBackgroundUrl={customBackgroundUrl}
           slideIndex={slideIndex}
           totalSlides={totalSlides}
+          stageWidth={stageWidth}
+          stageHeight={stageHeight}
           interactive={false}
         />
       </div>

@@ -1375,14 +1375,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     onChange={(e) =>
                       setDraftConfig({
                         ...draftConfig,
-                        pdfPixelRatio: Number(e.target.value) as 1 | 1.5 | 2,
+                        pdfPixelRatio: Number(e.target.value) as 1 | 1.5 | 2 | 3,
                       })
                     }
                     className="w-full px-3 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                   >
                     <option value={1}>Standard 1080p (Fastest download)</option>
-                    <option value={1.5}>Crisp 2880×1620 (Recommended)</option>
-                    <option value={2}>Ultra 4K 3840×2160 (Largest file)</option>
+                    <option value={1.5}>Crisp QHD 2880×1620</option>
+                    <option value={2}>Ultra 4K 3840×2160 (Recommended)</option>
+                    <option value={3}>Studio Max 6K 5760×3240 (Sharpest Print)</option>
                   </select>
                 </div>
                 <div>

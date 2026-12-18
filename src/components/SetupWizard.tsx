@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -10,10 +10,21 @@ import {
   Trash2,
   Upload,
   Wand2,
+  X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { BUILTIN_TEMPLATES, buildDefaultBlocksForProblem } from '../data/templates';
 import { parseJsonResponse } from '../lib/safeApi';
+import {
+  SLIDE_RESOLUTION_OPTIONS,
+  SLIDE_SIZE_PRESETS,
+  resolveSlideDimensions,
+  type CustomSizeUnit,
+  type SlideExportFormat,
+  type SlideFormatSettings,
+  type SlideResolutionScale,
+  type SlideSizePresetId,
+} from '../lib/slideFormat';
 import { generateDeckId, uploadCustomBackgroundToStorage } from '../lib/storageService';
 import type {
   OcrExtractedItem,
@@ -27,6 +38,8 @@ import type {
 interface SetupWizardProps {
   user: User | null;
   platformConfig?: PlatformPublicConfig | null;
+  formatSettings: SlideFormatSettings;
+  onChangeFormatSettings: (next: SlideFormatSettings) => void;
   onCancel: () => void;
   onDeckGenerated: (deck: SlideDeck) => void;
 }
@@ -81,11 +94,14 @@ function readFileAsRawDataUrl(file: File): Promise<string> {
 export const SetupWizard: React.FC<SetupWizardProps> = ({
   user,
   platformConfig,
+  formatSettings,
+  onChangeFormatSettings,
   onCancel,
   onDeckGenerated,
 }) => {
   const maxBatch = platformConfig?.maxImagesPerBatch || 15;
   const ocrPaused = Boolean(platformConfig?.maintenanceMode || platformConfig?.ocrEnabled === false);
+  const resolvedDims = resolveSlideDimensions(formatSettings);
 
   const [deckTitle, setDeckTitle] = useState('HSC Math Lecture Slides');
   const [subject, setSubject] = useState('Higher Mathematics');
@@ -102,11 +118,28 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   const [photos, setPhotos] = useState<UploadedProblemPhoto[]>([]);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [progressPercent, setProgressPercent] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const problemInputRef = useRef<HTMLInputElement>(null);
   const bgInputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  const handleCancelGeneration = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setIsGenerating(false);
+    setProgressPercent(0);
+    setStatusMessage('');
+    setError(null);
+  };
 
   const handleProblemFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -180,8 +213,13 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
       return;
     }
 
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setError(null);
     setIsGenerating(true);
+    setProgressPercent(4);
     setStatusMessage(
       splitMode === 'auto'
         ? 'Scanning pages & creating 1 slide per math problem...'
@@ -191,7 +229,9 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
     try {
       let resolvedBgUrl = customBgPreview;
       if (templateId === 'custom' && customBgFile && user?.uid) {
+        setProgressPercent(8);
         const uploadRes = await uploadCustomBackgroundToStorage(user.uid, customBgFile);
+        if (controller.signal.aborted) return;
         if (uploadRes.url) {
           resolvedBgUrl = uploadRes.url;
         }
@@ -199,40 +239,69 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
 
       const allItems: OcrExtractedItem[] = [];
       const chunkSize = 1;
+      const basePercent = 12;
+      const ocrSpan = 80;
 
       for (let i = 0; i < photos.length; i += chunkSize) {
+        if (controller.signal.aborted) {
+          throw new DOMException('Processing cancelled', 'AbortError');
+        }
         const batch = photos.slice(i, i + chunkSize);
-        if (photos.length > 1) {
-          setStatusMessage(`Processing photo ${i + 1} of ${photos.length}...`);
+        const photoStart = Math.round(basePercent + (i / photos.length) * ocrSpan);
+        const photoEnd = Math.round(basePercent + ((i + 1) / photos.length) * ocrSpan);
+
+        setProgressPercent(photoStart + 2);
+        setStatusMessage(
+          photos.length > 1
+            ? `Processing photo ${i + 1} of ${photos.length}...`
+            : 'Extracting math equations & Bengali/English text...',
+        );
+
+        const ticker = window.setInterval(() => {
+          setProgressPercent((prev) => {
+            const cap = Math.max(photoStart + 2, photoEnd - 3);
+            if (prev >= cap) return prev;
+            return prev + Math.max(1, Math.ceil((cap - prev) * 0.18));
+          });
+        }, 380);
+
+        try {
+          const response = await fetch('/api/ocr/extract', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              languageHint,
+              splitMode,
+              images: batch.map((p) => ({
+                dataUrl: p.dataUrl,
+                filename: p.filename,
+              })),
+            }),
+          });
+
+          const payload = await parseJsonResponse<{
+            error?: string;
+            results?: OcrExtractedItem[];
+          }>(response);
+
+          if (!response.ok) {
+            throw new Error(payload.error || 'AI extraction failed. Please try again.');
+          }
+
+          if (Array.isArray(payload.results)) {
+            allItems.push(...payload.results);
+          }
+        } finally {
+          window.clearInterval(ticker);
         }
 
-        const response = await fetch('/api/ocr/extract', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            languageHint,
-            splitMode,
-            images: batch.map((p) => ({
-              dataUrl: p.dataUrl,
-              filename: p.filename,
-            })),
-          }),
-        });
-
-        const payload = await parseJsonResponse<{
-          error?: string;
-          results?: OcrExtractedItem[];
-        }>(response);
-
-        if (!response.ok) {
-          throw new Error(payload.error || 'AI extraction failed. Please try again.');
-        }
-
-        if (Array.isArray(payload.results)) {
-          allItems.push(...payload.results);
-        }
+        setProgressPercent(photoEnd);
       }
 
+      if (controller.signal.aborted) return;
+      setProgressPercent(95);
+      setStatusMessage('Building crisp smart-board slides...');
       const items = allItems.slice(0, 50);
       if (items.length === 0) {
         throw new Error('No problems could be extracted from the uploaded photos.');
@@ -287,11 +356,22 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
         );
       }
 
+      setProgressPercent(100);
       onDeckGenerated(newDeck);
     } catch (err) {
+      if (
+        (err instanceof DOMException || err instanceof Error) &&
+        err.name === 'AbortError'
+      ) {
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Failed to generate slides.');
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
       setIsGenerating(false);
+      setProgressPercent(0);
     }
   };
 
@@ -322,25 +402,76 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleGenerate}
-          disabled={isGenerating || photos.length === 0}
-          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 dark:disabled:text-slate-500 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
-        >
-          {isGenerating ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>{statusMessage || 'Extracting math equations and building slides...'}</span>
-            </>
-          ) : (
-            <>
-              <Wand2 className="w-4 h-4" />
-              <span>Generate Slides with AI</span>
-            </>
+        <div className="flex items-center gap-2.5 shrink-0">
+          {isGenerating && (
+            <button
+              type="button"
+              onClick={handleCancelGeneration}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/70 hover:bg-red-50 dark:hover:bg-red-950/60 text-red-700 dark:text-red-400 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+              <span>Cancel</span>
+            </button>
           )}
-        </button>
+          <button
+            type="button"
+            onClick={handleGenerate}
+            disabled={isGenerating || photos.length === 0}
+            className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 dark:disabled:text-slate-500 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed tabular-nums"
+          >
+            {isGenerating ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Processing... {progressPercent}%</span>
+              </>
+            ) : (
+              <>
+                <Wand2 className="w-4 h-4" />
+                <span>Generate Slides with AI</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
+
+      {isGenerating && (
+        <div className="mt-6 p-4 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900/70 space-y-2.5">
+          <div className="flex items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-700 dark:text-indigo-400 shrink-0" />
+              <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                {statusMessage || 'Extracting math equations and building slides...'}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="font-bold text-indigo-700 dark:text-indigo-400 tabular-nums">
+                {progressPercent}%
+              </span>
+              <button
+                type="button"
+                onClick={handleCancelGeneration}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Cancel</span>
+              </button>
+            </div>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuenow={progressPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Slide generation progress"
+            className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"
+          >
+            <div
+              className="h-full bg-indigo-700 dark:bg-indigo-500 rounded-full transition-all duration-300 ease-out"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+      )}
 
       {ocrPaused && (
         <div className="mt-6 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200">
@@ -402,10 +533,154 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
             </div>
           </div>
 
+          {/* Web Slide Size & Resolution */}
+          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2">
+              <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Web Slide Size &amp; Resolution
+              </span>
+              <span className="text-[11px] font-medium text-indigo-700 dark:text-indigo-400 tabular-nums">
+                {resolvedDims.sizeLabel} · {resolvedDims.outputPixelWidth}×
+                {resolvedDims.outputPixelHeight} px
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {SLIDE_SIZE_PRESETS.map((preset) => {
+                const active = formatSettings.sizePreset === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() =>
+                      onChangeFormatSettings({
+                        ...formatSettings,
+                        sizePreset: preset.id as SlideSizePresetId,
+                      })
+                    }
+                    className={`px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                      active
+                        ? 'border-indigo-700 dark:border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/50 text-indigo-900 dark:text-indigo-200 ring-1 ring-indigo-700 dark:ring-indigo-500'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-950/60 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold whitespace-nowrap">
+                      {preset.shortLabel}
+                    </div>
+                    <div className="text-[11px] opacity-75 tabular-nums truncate">
+                      {preset.detail}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {formatSettings.sizePreset === 'custom' && (
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    Width
+                  </label>
+                  <input
+                    type="number"
+                    min={10}
+                    max={10000}
+                    value={formatSettings.customWidth}
+                    onChange={(e) =>
+                      onChangeFormatSettings({
+                        ...formatSettings,
+                        customWidth: Math.max(10, Number(e.target.value) || 101),
+                      })
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs tabular-nums bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    Height
+                  </label>
+                  <input
+                    type="number"
+                    min={10}
+                    max={10000}
+                    value={formatSettings.customHeight}
+                    onChange={(e) =>
+                      onChangeFormatSettings({
+                        ...formatSettings,
+                        customHeight: Math.max(10, Number(e.target.value) || 56),
+                      })
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs tabular-nums bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    Unit
+                  </label>
+                  <select
+                    value={formatSettings.customUnit}
+                    onChange={(e) =>
+                      onChangeFormatSettings({
+                        ...formatSettings,
+                        customUnit: e.target.value as CustomSizeUnit,
+                      })
+                    }
+                    className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
+                  >
+                    <option value="cm">cm</option>
+                    <option value="px">px</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  Export Resolution
+                </label>
+                <select
+                  value={formatSettings.resolutionScale}
+                  onChange={(e) =>
+                    onChangeFormatSettings({
+                      ...formatSettings,
+                      resolutionScale: Number(e.target.value) as SlideResolutionScale,
+                    })
+                  }
+                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
+                >
+                  {SLIDE_RESOLUTION_OPTIONS.map((opt) => (
+                    <option key={opt.scale} value={opt.scale}>
+                      {opt.label} · {opt.badgeText}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  Clarity Mode
+                </label>
+                <select
+                  value={formatSettings.exportFormat}
+                  onChange={(e) =>
+                    onChangeFormatSettings({
+                      ...formatSettings,
+                      exportFormat: e.target.value as SlideExportFormat,
+                    })
+                  }
+                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg"
+                >
+                  <option value="png">Lossless PNG (Zero Pixelation)</option>
+                  <option value="jpeg">High-Quality JPEG (Smaller PDF)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
           {/* Built-in Templates */}
-          <div className="space-y-3">
+          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
             <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Built-in Smart-Board Templates (16:9)
+              Built-in Smart-Board Templates
             </span>
             <div className="space-y-2.5">
               {BUILTIN_TEMPLATES.map((tpl) => {
@@ -671,24 +946,36 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
                 ? 'Every math problem found on a page gets its own 16:9 slide'
                 : 'Each uploaded photo becomes one 16:9 slide'}
             </span>
-            <button
-              type="button"
-              onClick={handleGenerate}
-              disabled={isGenerating || photos.length === 0}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-500 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
-            >
-              {isGenerating ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Processing...</span>
-                </>
-              ) : (
-                <>
-                  <Wand2 className="w-4 h-4" />
-                  <span>Generate Slides with AI</span>
-                </>
+            <div className="flex items-center gap-2.5 shrink-0">
+              {isGenerating && (
+                <button
+                  type="button"
+                  onClick={handleCancelGeneration}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/70 hover:bg-red-50 dark:hover:bg-red-950/60 text-red-700 dark:text-red-400 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Cancel</span>
+                </button>
               )}
-            </button>
+              <button
+                type="button"
+                onClick={handleGenerate}
+                disabled={isGenerating || photos.length === 0}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-500 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed tabular-nums"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Processing... {progressPercent}%</span>
+                  </>
+                ) : (
+                  <>
+                    <Wand2 className="w-4 h-4" />
+                    <span>Generate Slides with AI</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </section>
       </div>

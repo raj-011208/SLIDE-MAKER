@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import { AIAssistant, type ActiveSlideContextInfo } from './components/AIAssistant';
 import { AuthModal } from './components/AuthModal';
 import { AdminPanel } from './components/AdminPanel';
 import { Dashboard } from './components/Dashboard';
@@ -8,9 +9,25 @@ import { Header, type AppView } from './components/Header';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { SetupWizard } from './components/SetupWizard';
 import { SlideEditor } from './components/SlideEditor';
-import { createSampleDemoDeck } from './data/templates';
+import {
+  buildDefaultBlocksForProblem,
+  createSampleDemoDeck,
+  getTemplateSpec,
+} from './data/templates';
 import { auth, resendVerificationEmail, signOutTeacher } from './lib/firebase';
-import { generateDeckPdf, triggerBlobDownload } from './lib/pdfExport';
+import {
+  exportSingleSlidePng,
+  generateDeckPdf,
+  triggerBlobDownload,
+  type PdfExportProgress,
+} from './lib/pdfExport';
+import {
+  loadDeckSlideFormatSettings,
+  loadGlobalSlideFormatSettings,
+  saveDeckSlideFormatSettings,
+  saveGlobalSlideFormatSettings,
+  type SlideFormatSettings,
+} from './lib/slideFormat';
 import {
   deleteDeckFromFirestore,
   ensureUserProfile,
@@ -72,13 +89,18 @@ function AppContent() {
   const [savingDeck, setSavingDeck] = useState(false);
   const [saveStatusMessage, setSaveStatusMessage] = useState<string | null>(null);
   const [exportingDeckId, setExportingDeckId] = useState<string | null>(null);
-  const [exportProgress, setExportProgress] = useState<{ current: number; total: number } | null>(
-    null,
-  );
+  const [exportingPng, setExportingPng] = useState(false);
+  const [exportProgress, setExportProgress] = useState<PdfExportProgress | null>(null);
   const [toastError, setToastError] = useState<string | null>(null);
   const [platformConfig, setPlatformConfig] = useState<PlatformPublicConfig | null>(null);
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => loadInitialTheme());
+  const [formatSettings, setFormatSettings] = useState<SlideFormatSettings>(() =>
+    loadGlobalSlideFormatSettings(),
+  );
+  const [editorSlideIndex, setEditorSlideIndex] = useState(0);
+  const [externalSlideIndex, setExternalSlideIndex] = useState<number | undefined>(undefined);
+  const exportAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const isDark = theme === 'dark';
@@ -169,10 +191,14 @@ function AppContent() {
     setActiveDeckId(deck.id);
     setDraftDeck(deck);
     setSaveStatusMessage(null);
+    setEditorSlideIndex(0);
+    setExternalSlideIndex(0);
+    setFormatSettings(loadDeckSlideFormatSettings(deck.id));
     setActiveView('editor');
   };
 
   const handleDeckGenerated = (newDeck: SlideDeck) => {
+    saveDeckSlideFormatSettings(newDeck.id, formatSettings);
     setDecks((prev) => {
       const updated = [newDeck, ...prev];
       if (!user) saveLocalDecks(updated);
@@ -180,11 +206,22 @@ function AppContent() {
     });
     setActiveDeckId(newDeck.id);
     setDraftDeck(newDeck);
+    setEditorSlideIndex(0);
+    setExternalSlideIndex(0);
     setActiveView('editor');
 
     // Auto-save to Firestore if user is verified
     if (user?.emailVerified) {
       void handleSaveDeck(newDeck);
+    }
+  };
+
+  const handleChangeFormatSettings = (next: SlideFormatSettings) => {
+    setFormatSettings(next);
+    if (activeDeckId) {
+      saveDeckSlideFormatSettings(activeDeckId, next);
+    } else {
+      saveGlobalSlideFormatSettings(next);
     }
   };
 
@@ -238,23 +275,39 @@ function AppContent() {
     }
   };
 
+  const handleCancelExport = () => {
+    exportAbortRef.current?.abort();
+    exportAbortRef.current = null;
+    setExportingDeckId(null);
+    setExportingPng(false);
+    setExportProgress(null);
+  };
+
   const handleDownloadPdf = async (deckToExport: SlideDeck) => {
+    exportAbortRef.current?.abort();
+    const controller = new AbortController();
+    exportAbortRef.current = controller;
+
     setToastError(null);
     setExportingDeckId(deckToExport.id);
-    setExportProgress({ current: 1, total: deckToExport.slides.length });
+    setExportProgress({ current: 1, total: deckToExport.slides.length, percent: 5 });
+    const effectiveFormat =
+      deckToExport.id === activeDeckId
+        ? formatSettings
+        : loadDeckSlideFormatSettings(deckToExport.id);
+
     try {
       const { blob, filename } = await generateDeckPdf(
         deckToExport,
         (prog) => {
           setExportProgress(prog);
         },
-        platformConfig
-          ? {
-              quality: platformConfig.pdfQuality,
-              pixelRatio: platformConfig.pdfPixelRatio,
-            }
-          : undefined,
+        {
+          formatSettings: effectiveFormat,
+        },
+        controller.signal,
       );
+      if (controller.signal.aborted) return;
       triggerBlobDownload(blob, filename);
 
       // Archive generated PDF to Firebase Storage in background without blocking download
@@ -266,11 +319,60 @@ function AppContent() {
         });
       }
     } catch (err) {
+      if ((err instanceof DOMException || err instanceof Error) && err.name === 'AbortError') {
+        return;
+      }
       setToastError(
         err instanceof Error ? err.message : 'PDF export encountered an error. Please try again.',
       );
     } finally {
+      if (exportAbortRef.current === controller) {
+        exportAbortRef.current = null;
+      }
       setExportingDeckId(null);
+      setExportProgress(null);
+    }
+  };
+
+  const handleDownloadSlidePng = async (deckToExport: SlideDeck, slideIndex: number) => {
+    exportAbortRef.current?.abort();
+    const controller = new AbortController();
+    exportAbortRef.current = controller;
+
+    setToastError(null);
+    setExportingPng(true);
+    setExportProgress({ current: 1, total: 1, percent: 10 });
+    const effectiveFormat =
+      deckToExport.id === activeDeckId
+        ? formatSettings
+        : loadDeckSlideFormatSettings(deckToExport.id);
+
+    try {
+      const { blob, filename } = await exportSingleSlidePng(
+        deckToExport,
+        slideIndex,
+        {
+          formatSettings: effectiveFormat,
+        },
+        (prog) => {
+          setExportProgress(prog);
+        },
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      triggerBlobDownload(blob, filename);
+    } catch (err) {
+      if ((err instanceof DOMException || err instanceof Error) && err.name === 'AbortError') {
+        return;
+      }
+      setToastError(
+        err instanceof Error ? err.message : 'PNG export encountered an error. Please try again.',
+      );
+    } finally {
+      if (exportAbortRef.current === controller) {
+        exportAbortRef.current = null;
+      }
+      setExportingPng(false);
       setExportProgress(null);
     }
   };
@@ -340,10 +442,12 @@ function AppContent() {
           loading={loadingDecks}
           user={user}
           exportingDeckId={exportingDeckId}
+          exportProgress={exportProgress}
           platformConfig={platformConfig}
           onCreateNew={() => setActiveView('setup')}
           onEditDeck={handleOpenDeck}
           onDownloadPdf={(d) => void handleDownloadPdf(d)}
+          onCancelExport={handleCancelExport}
           onDeleteDeck={(d) => void handleDeleteDeck(d)}
           onOpenAuth={() => setAuthModalOpen(true)}
           onResendVerification={resendVerificationEmail}
@@ -354,6 +458,8 @@ function AppContent() {
         <SetupWizard
           user={user}
           platformConfig={platformConfig}
+          formatSettings={formatSettings}
+          onChangeFormatSettings={handleChangeFormatSettings}
           onCancel={() => setActiveView('dashboard')}
           onDeckGenerated={handleDeckGenerated}
         />
@@ -365,13 +471,20 @@ function AppContent() {
           user={user}
           saving={savingDeck}
           exporting={exportingDeckId === activeDeck.id}
+          exportingPng={exportingPng}
           exportProgress={exportProgress}
           saveStatusMessage={saveStatusMessage}
           platformConfig={platformConfig}
+          formatSettings={formatSettings}
+          onChangeFormatSettings={handleChangeFormatSettings}
           onBack={() => setActiveView('dashboard')}
           onChangeDeck={handleChangeDeck}
           onSaveDeck={handleSaveDeck}
           onDownloadPdf={handleDownloadPdf}
+          onDownloadSlidePng={handleDownloadSlidePng}
+          onCancelExport={handleCancelExport}
+          externalSlideIndex={externalSlideIndex}
+          onActiveSlideIndexChange={setEditorSlideIndex}
         />
       )}
 
@@ -398,6 +511,86 @@ function AppContent() {
           onBack={() => setActiveView('dashboard')}
         />
       )}
+
+      {activeView !== 'admin' && (() => {
+        const currentSlide =
+          activeView === 'editor' && activeDeck
+            ? activeDeck.slides[Math.min(editorSlideIndex, Math.max(0, activeDeck.slides.length - 1))]
+            : null;
+        const slideContext: ActiveSlideContextInfo | null =
+          activeView === 'editor' && activeDeck && currentSlide
+            ? {
+                deckTitle: activeDeck.title,
+                slideNumber: Math.min(editorSlideIndex, Math.max(0, activeDeck.slides.length - 1)) + 1,
+                slideTitle: currentSlide.title || currentSlide.problemNumber,
+                slideContent: currentSlide.blocks.map((b) => b.content).join('\n\n'),
+              }
+            : null;
+
+        const handleInsertAssistantText = (text: string) => {
+          if (!activeDeck || !currentSlide) return;
+          const spec = getTemplateSpec(activeDeck.templateId);
+          const safeIdx = Math.min(editorSlideIndex, Math.max(0, activeDeck.slides.length - 1));
+          const newBlockId = `blk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+          const updatedSlides = activeDeck.slides.map((s, idx) =>
+            idx === safeIdx
+              ? {
+                  ...s,
+                  blocks: [
+                    ...s.blocks,
+                    {
+                      id: newBlockId,
+                      kind: 'mixed' as const,
+                      content: text.slice(0, 8000),
+                      x: 110,
+                      y: 220,
+                      width: 1700,
+                      height: 540,
+                      fontSize: 34,
+                      color: spec.defaultTextColor,
+                      align: 'left' as const,
+                      bold: false,
+                      italic: false,
+                    },
+                  ],
+                }
+              : s,
+          );
+          handleChangeDeck({ ...activeDeck, slides: updatedSlides, slideCount: updatedSlides.length });
+        };
+
+        const handleCreateSlideFromAssistant = (text: string) => {
+          if (!activeDeck || activeDeck.slides.length >= 50) return;
+          const nextNum = activeDeck.slides.length + 1;
+          const newSlide = {
+            id: `slide_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+            title: `AI Solution ${nextNum}`,
+            problemNumber: `Note ${String(nextNum).padStart(2, '0')}`,
+            subjectTag: activeDeck.subject || 'Mathematics',
+            blocks: buildDefaultBlocksForProblem(
+              `Note ${String(nextNum).padStart(2, '0')}`,
+              activeDeck.subject || 'Mathematics',
+              `AI Solution ${nextNum}`,
+              text.slice(0, 8000),
+              activeDeck.templateId,
+              [],
+            ),
+          };
+          const updatedSlides = [...activeDeck.slides, newSlide];
+          handleChangeDeck({ ...activeDeck, slides: updatedSlides, slideCount: updatedSlides.length });
+          setEditorSlideIndex(updatedSlides.length - 1);
+          setExternalSlideIndex(updatedSlides.length - 1);
+        };
+
+        return (
+          <AIAssistant
+            isInEditor={activeView === 'editor' && Boolean(activeDeck)}
+            activeSlideContext={slideContext}
+            onInsertIntoActiveSlide={handleInsertAssistantText}
+            onCreateSlideFromAnswer={handleCreateSlideFromAssistant}
+          />
+        );
+      })()}
 
       <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
       <OfflineIndicator />

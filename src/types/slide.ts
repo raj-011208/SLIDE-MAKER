@@ -91,7 +91,7 @@ export interface PlatformPublicConfig {
   defaultSplitMode: 'auto' | 'per-photo';
   defaultTemplateId: Exclude<TemplateId, 'custom'>;
   pdfQuality: number;
-  pdfPixelRatio: 1 | 1.5 | 2;
+  pdfPixelRatio: 1 | 1.5 | 2 | 3;
   allowGuestDemo: boolean;
   examReferences: string[];
   customSymbols: CustomSymbolPreset[];

@@ -183,7 +183,7 @@ export function createApiApp(): Express {
     announcementBanner: string;
     announcementTone: 'info' | 'warning' | 'success';
     pdfQuality: number;
-    pdfPixelRatio: 1 | 1.5 | 2;
+    pdfPixelRatio: 1 | 1.5 | 2 | 3;
     allowGuestDemo: boolean;
     customSystemPromptNote: string;
     examReferences: string[];
@@ -271,8 +271,8 @@ export function createApiApp(): Express {
         'SLIDE MAKER AI extraction is temporarily paused for maintenance. Your saved slides and PDF exports remain available.',
       announcementBanner: '',
       announcementTone: 'info',
-      pdfQuality: 0.94,
-      pdfPixelRatio: 1.5,
+      pdfQuality: 0.96,
+      pdfPixelRatio: 2,
       allowGuestDemo: true,
       customSystemPromptNote: '',
       examReferences: [...DEFAULT_EXAM_REFERENCES],
@@ -809,7 +809,12 @@ Transcribe the image into a 1-element "problems" array:
     if (typeof body.pdfQuality === 'number' && Number.isFinite(body.pdfQuality)) {
       next.pdfQuality = Math.min(0.98, Math.max(0.7, Number(body.pdfQuality.toFixed(2))));
     }
-    if (body.pdfPixelRatio === 1 || body.pdfPixelRatio === 1.5 || body.pdfPixelRatio === 2) {
+    if (
+      body.pdfPixelRatio === 1 ||
+      body.pdfPixelRatio === 1.5 ||
+      body.pdfPixelRatio === 2 ||
+      body.pdfPixelRatio === 3
+    ) {
       next.pdfPixelRatio = body.pdfPixelRatio;
     }
     if (typeof body.allowGuestDemo === 'boolean') next.allowGuestDemo = body.allowGuestDemo;
@@ -1033,6 +1038,155 @@ Transcribe the image into a 1-element "problems" array:
     }
 
     res.json({ results: indexedResults });
+  });
+
+  // -------------------------------------------------------------------------
+  // Free Gemini AI Assistant Chat Route (Bengali / English / LaTeX / Photo)
+  // -------------------------------------------------------------------------
+  const ASSISTANT_SYSTEM_INSTRUCTION = [
+    'You are the SLIDE MAKER AI Assistant — a friendly, expert bilingual (Bengali, Banglish, and English) math, science, and smart-board presentation assistant.',
+    'Help teachers and students solve math/physics/chemistry problems step-by-step, explain concepts clearly, draft lecture slide content, and fix LaTeX math formatting.',
+    'Formatting rules:',
+    '- Always write mathematical expressions using clean KaTeX-compatible LaTeX delimiters: $...$ for inline math and $$...$$ on its own lines for display equations.',
+    '- Write natural Bengali Unicode (বাংলা) when the user writes in Bengali or Banglish, or asks for Bengali explanations; otherwise reply in the user’s language.',
+    '- Keep explanations well-structured, accurate, and classroom-ready so teachers can copy or insert your response directly into a slide.',
+    '- Never wrap the entire reply in markdown code fences unless the user explicitly asks for raw code.',
+  ].join('\n');
+
+  app.post('/api/assistant/chat', async (req: Request, res: Response) => {
+    if (platformConfig.maintenanceMode) {
+      res.status(503).json({
+        error: platformConfig.maintenanceMessage || 'Service is currently under maintenance.',
+      });
+      return;
+    }
+
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({
+        error:
+          'GEMINI_API_KEY is not configured on the server. Add GEMINI_API_KEY in Environment Variables / Secrets to use the AI Assistant.',
+      });
+      return;
+    }
+
+    const body = req.body as
+      | {
+          message?: unknown;
+          history?: unknown;
+          imageDataUrl?: unknown;
+          slideContext?: {
+            deckTitle?: unknown;
+            slideTitle?: unknown;
+            slideContent?: unknown;
+          };
+        }
+      | undefined;
+
+    const userMessage = typeof body?.message === 'string' ? body.message.trim().slice(0, 4000) : '';
+    const rawImage = typeof body?.imageDataUrl === 'string' ? body.imageDataUrl : '';
+    const parsedImg = rawImage ? parseImageDataUrl(rawImage) : null;
+
+    if (rawImage && !parsedImg) {
+      res.status(400).json({ error: 'Unsupported image format. Please attach PNG, JPEG, or WebP.' });
+      return;
+    }
+
+    if (!userMessage && !parsedImg) {
+      res.status(400).json({ error: 'Please type a question or attach a problem photo.' });
+      return;
+    }
+
+    const historyItems = Array.isArray(body?.history)
+      ? body.history
+          .filter(
+            (h): h is { role: string; text: string } =>
+              Boolean(h) &&
+              typeof h === 'object' &&
+              typeof (h as { text?: unknown }).text === 'string',
+          )
+          .slice(-10)
+      : [];
+
+    const contextLines: string[] = [];
+    if (body?.slideContext && typeof body.slideContext === 'object') {
+      const deckTitle =
+        typeof body.slideContext.deckTitle === 'string'
+          ? body.slideContext.deckTitle.trim().slice(0, 140)
+          : '';
+      const slideTitle =
+        typeof body.slideContext.slideTitle === 'string'
+          ? body.slideContext.slideTitle.trim().slice(0, 140)
+          : '';
+      const slideContent =
+        typeof body.slideContext.slideContent === 'string'
+          ? body.slideContext.slideContent.trim().slice(0, 3500)
+          : '';
+      if (deckTitle || slideTitle || slideContent) {
+        contextLines.push(
+          `[Active Slide Context]\nDeck: ${deckTitle || 'Untitled'}\nSlide: ${slideTitle || 'Active Slide'}\nContent:\n${slideContent}`,
+        );
+      }
+    }
+
+    if (historyItems.length > 0) {
+      const transcript = historyItems
+        .map(
+          (h) =>
+            `${h.role === 'assistant' ? 'Assistant' : 'User'}: ${h.text.trim().slice(0, 2000)}`,
+        )
+        .join('\n\n');
+      contextLines.push(`[Recent Conversation]\n${transcript}`);
+    }
+
+    const promptBody = [
+      ...contextLines,
+      userMessage || 'Please solve and explain the math problem shown in this image step by step.',
+    ].join('\n\n');
+
+    const inputBlocks: Array<
+      | { type: 'image'; mime_type: string; data: string }
+      | { type: 'text'; text: string }
+    > = [];
+
+    if (parsedImg) {
+      inputBlocks.push({
+        type: 'image',
+        mime_type: parsedImg.mimeType,
+        data: parsedImg.base64Data,
+      });
+    }
+    inputBlocks.push({ type: 'text', text: promptBody });
+
+    const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
+    let lastError: unknown = null;
+
+    for (const model of modelsToTry) {
+      try {
+        const interaction = await ai.interactions.create({
+          model,
+          system_instruction: ASSISTANT_SYSTEM_INSTRUCTION,
+          input: inputBlocks,
+          generation_config: {
+            thinking_level: model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low',
+          },
+          store: false,
+        });
+
+        const reply = interaction.output_text?.trim();
+        if (!reply) {
+          throw new Error(`Empty reply from ${model}.`);
+        }
+
+        res.json({ reply, model });
+        return;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+
+    const message =
+      lastError instanceof Error ? lastError.message : 'AI Assistant could not respond right now.';
+    res.status(502).json({ error: message });
   });
 
   // Ensure any Express/body-parser error always returns JSON instead of HTML or empty body

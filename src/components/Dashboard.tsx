@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
+import { loadDeckSlideFormatSettings, resolveSlideDimensions } from '../lib/slideFormat';
 import { SlideThumbnail } from './SlideThumbnail';
 import type { PlatformPublicConfig, SlideDeck } from '../types/slide';
 
@@ -21,10 +22,12 @@ interface DashboardProps {
   loading: boolean;
   user: User | null;
   exportingDeckId: string | null;
+  exportProgress?: { current: number; total: number; percent?: number } | null;
   platformConfig?: PlatformPublicConfig | null;
   onCreateNew: () => void;
   onEditDeck: (deck: SlideDeck) => void;
   onDownloadPdf: (deck: SlideDeck) => void;
+  onCancelExport?: () => void;
   onDeleteDeck: (deck: SlideDeck) => void;
   onOpenAuth: () => void;
   onResendVerification: () => Promise<void>;
@@ -48,10 +51,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
   loading,
   user,
   exportingDeckId,
+  exportProgress,
   platformConfig,
   onCreateNew,
   onEditDeck,
   onDownloadPdf,
+  onCancelExport,
   onDeleteDeck,
   onOpenAuth,
   onResendVerification,
@@ -201,13 +206,28 @@ export const Dashboard: React.FC<DashboardProps> = ({
           {decks.map((deck) => {
             const firstSlide = deck.slides[0];
             const isExporting = exportingDeckId === deck.id;
+            const exportPercent =
+              isExporting && exportProgress
+                ? Math.min(
+                    100,
+                    Math.max(
+                      0,
+                      exportProgress.percent ??
+                        Math.round(
+                          (exportProgress.current / Math.max(1, exportProgress.total)) * 100,
+                        ),
+                    ),
+                  )
+                : 0;
+            const deckSettings = loadDeckSlideFormatSettings(deck.id);
+            const deckDims = resolveSlideDimensions(deckSettings);
 
             return (
               <article
                 key={deck.id}
                 className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl overflow-hidden flex flex-col transition-colors"
               >
-                {/* Live 16:9 Scaled Thumbnail */}
+                {/* Live Scaled Thumbnail */}
                 <button
                   type="button"
                   onClick={() => onEditDeck(deck)}
@@ -220,9 +240,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       customBackgroundUrl={deck.customBackgroundUrl}
                       slideIndex={0}
                       totalSlides={deck.slides.length}
+                      stageWidth={deckDims.stageWidth}
+                      stageHeight={deckDims.stageHeight}
                     />
                   ) : (
                     <div className="aspect-video bg-slate-900" />
+                  )}
+                  {isExporting && (
+                    <div className="absolute inset-x-0 bottom-0 h-1.5 bg-slate-900/60">
+                      <div
+                        className="h-full bg-indigo-500 transition-all duration-200"
+                        style={{ width: `${exportPercent}%` }}
+                      />
+                    </div>
                   )}
                 </button>
 
@@ -236,6 +266,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <div className="mt-1.5 flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       <span>
                         {deck.slides.length} {deck.slides.length === 1 ? 'slide' : 'slides'}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {deckDims.sizePreset === '101x56' ? '101×56' : deckDims.sizeLabel}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{formatDate(deck.updatedAt || deck.createdAt)}</span>
@@ -264,17 +298,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       type="button"
                       onClick={() => onDownloadPdf(deck)}
                       disabled={isExporting}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 tabular-nums"
                     >
                       {isExporting ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
                         <Download className="w-3.5 h-3.5" />
                       )}
-                      <span>{isExporting ? 'Exporting...' : 'Download PDF'}</span>
+                      <span>{isExporting ? `Exporting ${exportPercent}%` : 'Download PDF'}</span>
                     </button>
 
-                    {!deck.isDemo && (
+                    {isExporting && onCancelExport && (
+                      <button
+                        type="button"
+                        onClick={onCancelExport}
+                        title="Cancel export"
+                        aria-label={`Cancel PDF export for ${deck.title}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-2 bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/70 hover:bg-red-50 dark:hover:bg-red-950/60 text-red-700 dark:text-red-400 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>Cancel</span>
+                      </button>
+                    )}
+
+                    {!isExporting && !deck.isDemo && (
                       <button
                         type="button"
                         onClick={() => onDeleteDeck(deck)}
